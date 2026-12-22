@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  Archive,
   ArrowUpDown,
   Clock,
   Download,
@@ -112,6 +113,8 @@ export default function HomePage() {
   const [editingFile, setEditingFile] = useState<PublicFile | null>(null);
   const [fileToDelete, setFileToDelete] = useState<PublicFile | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [batchBusy, setBatchBusy] = useState(false);
 
   // Завантаження поточної сесії користувача
   useEffect(() => {
@@ -211,6 +214,7 @@ export default function HomePage() {
   ]);
 
   useEffect(() => {
+    setSelectedIds([]);
     void fetchFiles();
   }, [fetchFiles]);
 
@@ -279,6 +283,74 @@ export default function HomePage() {
       }
     } catch {
       setLoadError(t.dashboard.loadNetworkError);
+    }
+  };
+
+  const toggleSelectFile = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === files.length && files.length > 0) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(files.map((f) => f.id));
+    }
+  };
+
+  const handleBatchZip = async () => {
+    if (selectedIds.length === 0) return;
+    setBatchBusy(true);
+    setLoadError(null);
+    try {
+      const res = await fetch("/api/files/batch-zip", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ids: selectedIds }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setLoadError(
+          translateApiError(data.error, locale, t.batch.zipError)
+        );
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "credhub-documents.zip";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setLoadError(t.batch.zipError);
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const handleBatchTrash = async () => {
+    if (selectedIds.length === 0) return;
+    setBatchBusy(true);
+    setLoadError(null);
+    try {
+      const res = await fetch("/api/files/batch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "trash", ids: selectedIds }),
+      });
+      if (res.ok) {
+        setSelectedIds([]);
+        await fetchFiles();
+      }
+    } catch {
+      setLoadError(t.dashboard.deleteNetworkError);
+    } finally {
+      setBatchBusy(false);
     }
   };
 
@@ -686,6 +758,66 @@ export default function HomePage() {
           </div>
         )}
 
+        {/* Панель пакетних дій для вибраних документів */}
+        {!trashOnly && !loadingFiles && files.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 sm:text-sm dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={
+                  files.length > 0 && selectedIds.length === files.length
+                }
+                onChange={toggleSelectAll}
+                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span>
+                {selectedIds.length > 0
+                  ? `${t.batch.selectedPrefix}: ${selectedIds.length}`
+                  : t.batch.selectAll}
+              </span>
+            </label>
+
+            {selectedIds.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={batchBusy}
+                  onClick={() => void handleBatchZip()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 disabled:opacity-60"
+                >
+                  {batchBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {batchBusy ? t.batch.zipping : t.batch.downloadZip}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={batchBusy}
+                  onClick={() => void handleBatchTrash()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-60 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t.batch.moveSelectedToTrash}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={batchBusy}
+                  onClick={() => setSelectedIds([])}
+                  className="rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                >
+                  {t.batch.clearSelection}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Список файлів */}
         <section aria-label={t.dashboard.filesListAria}>
           {loadingFiles ? (
@@ -824,11 +956,20 @@ export default function HomePage() {
                         />
                       </button>
 
-                      <span
-                        className={`absolute left-2.5 top-2.5 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${meta.badgeClass}`}
-                      >
-                        {localizedCategoryLabel}
-                      </span>
+                      <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(file.id)}
+                          onChange={() => toggleSelectFile(file.id)}
+                          aria-label={`${t.batch.selectFileAriaPrefix} ${file.originalName}`}
+                          className="h-4 w-4 rounded border-slate-300 bg-white text-indigo-600 shadow-xs focus:ring-indigo-500"
+                        />
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${meta.badgeClass}`}
+                        >
+                          {localizedCategoryLabel}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex flex-1 flex-col justify-between p-4">
@@ -933,7 +1074,14 @@ export default function HomePage() {
                         : "border-slate-200 dark:border-slate-800"
                     }`}
                   >
-                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(file.id)}
+                        onChange={() => toggleSelectFile(file.id)}
+                        aria-label={`${t.batch.selectFileAriaPrefix} ${file.originalName}`}
+                        className="mt-2 h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      />
                       <button
                         type="button"
                         onClick={() => void handleToggleFavorite(file)}

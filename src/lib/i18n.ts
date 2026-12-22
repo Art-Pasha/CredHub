@@ -447,6 +447,16 @@ export interface Translations {
     moveToTrashConfirm: string;
     deletedPrefix: string;
   };
+  batch: {
+    selectAll: string;
+    selectedPrefix: string;
+    downloadZip: string;
+    zipping: string;
+    moveSelectedToTrash: string;
+    clearSelection: string;
+    selectFileAriaPrefix: string;
+    zipError: string;
+  };
 }
 
 const TRANSLATIONS: Record<Locale, Translations> = {
@@ -677,6 +687,16 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       moveToTrashConfirm: "У кошик",
       deletedPrefix: "Видалено",
     },
+    batch: {
+      selectAll: "Обрати всі",
+      selectedPrefix: "Обрано",
+      downloadZip: "Завантажити ZIP",
+      zipping: "Архівація...",
+      moveSelectedToTrash: "У кошик",
+      clearSelection: "Зняти вибір",
+      selectFileAriaPrefix: "Обрати файл",
+      zipError: "Не вдалося сформувати ZIP-архів.",
+    },
   },
   ru: {
     appDescription:
@@ -905,6 +925,16 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       moveToTrashConfirm: "В корзину",
       deletedPrefix: "Удалён",
     },
+    batch: {
+      selectAll: "Выбрать все",
+      selectedPrefix: "Выбрано",
+      downloadZip: "Скачать ZIP",
+      zipping: "Архивация...",
+      moveSelectedToTrash: "В корзину",
+      clearSelection: "Снять выбор",
+      selectFileAriaPrefix: "Выбрать файл",
+      zipError: "Не удалось сформировать ZIP-архив.",
+    },
   },
   en: {
     appDescription:
@@ -1132,6 +1162,16 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       moveToTrashBodyAfter: " will be moved to Trash. You can restore it later.",
       moveToTrashConfirm: "Move to Trash",
       deletedPrefix: "Deleted",
+    },
+    batch: {
+      selectAll: "Select all",
+      selectedPrefix: "Selected",
+      downloadZip: "Download ZIP",
+      zipping: "Archiving...",
+      moveSelectedToTrash: "Move to Trash",
+      clearSelection: "Clear",
+      selectFileAriaPrefix: "Select file",
+      zipError: "Failed to build ZIP archive.",
     },
   },
 };
