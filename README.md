@@ -121,5 +121,5 @@
 3. **Включите RLS в Supabase после первого деплоя:**
    - Откройте **Supabase → SQL Editor** и выполните скрипт из `prisma/supabase-rls.sql`. Это полностью закроет публичный PostgREST-доступ (`anon`) к таблицам `User`, `FileRecord` и `ShareLink`.
 
-4. **Прямая загрузка файлов до 5 МБ (обход лимита Vercel 4.5 МБ):**
-   - При наличии `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY` фабрика `getStorageProvider()` автоматически включает `SupabaseStorageProvider`, а форма загрузки использует подписанный URL (`/api/files/upload-url` → `PUT` напрямую в Supabase Storage → `/api/files/confirm-upload`), сохраняя полную поддержку лимита **5 МБ**.
+4. **Загрузка файлов в Supabase Storage:**
+   - При наличии `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY` фабрика `getStorageProvider()` автоматически включает `SupabaseStorageProvider` (поддерживаются как новые ключи `sb_secret_...`, так и legacy JWT `service_role`). Загрузка идёт через серверный эндпоинт `POST /api/files` без прямой клиентской загрузки.

@@ -72,133 +72,6 @@ function uploadSingleFileWithProgress(
   });
 }
 
-function uploadDirectToSignedUrl(
-  uploadUrl: string,
-  file: File,
-  networkErrorText: string,
-  unexpectedResponseText: string,
-  onProgress: (percent: number) => void
-): Promise<{ ok: boolean; error?: string }> {
-  return new Promise((resolve) => {
-    const xhr = new XMLHttpRequest();
-
-    xhr.upload.addEventListener("progress", (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        onProgress(Math.round((event.loaded / event.total) * 95));
-      }
-    });
-
-    xhr.addEventListener("load", () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        onProgress(98);
-        resolve({ ok: true });
-      } else {
-        resolve({
-          ok: false,
-          error: `${unexpectedResponseText} (${xhr.status})`,
-        });
-      }
-    });
-
-    xhr.addEventListener("error", () => {
-      resolve({ ok: false, error: networkErrorText });
-    });
-
-    xhr.open("PUT", uploadUrl);
-    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
-    xhr.send(file);
-  });
-}
-
-async function uploadSingleFileSmart(
-  file: File,
-  locale: Locale,
-  networkErrorText: string,
-  unexpectedResponseText: string,
-  onProgress: (percent: number) => void
-): Promise<{ ok: boolean; error?: string }> {
-  try {
-    const initRes = await fetch("/api/files/upload-url", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        originalName: file.name,
-        mimeType: file.type,
-        size: file.size,
-      }),
-    });
-    const initData = await initRes.json().catch(() => ({}));
-
-    if (!initRes.ok) {
-      return {
-        ok: false,
-        error: translateApiError(
-          initData.error,
-          locale,
-          unexpectedResponseText
-        ),
-      };
-    }
-
-    if (initData.mode === "direct" && initData.uploadUrl && initData.storageKey) {
-      const directRes = await uploadDirectToSignedUrl(
-        initData.uploadUrl,
-        file,
-        networkErrorText,
-        unexpectedResponseText,
-        onProgress
-      );
-      if (!directRes.ok) {
-        // Для файлів до 4 МБ робимо безпечний fallback на серверну загрузку
-        if (file.size <= 4 * 1024 * 1024) {
-          return await uploadSingleFileWithProgress(
-            file,
-            locale,
-            networkErrorText,
-            unexpectedResponseText,
-            onProgress
-          );
-        }
-        return directRes;
-      }
-
-      const confirmRes = await fetch("/api/files/confirm-upload", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          storageKey: initData.storageKey,
-          originalName: file.name,
-          mimeType: file.type,
-          size: file.size,
-        }),
-      });
-      const confirmData = await confirmRes.json().catch(() => ({}));
-      if (!confirmRes.ok) {
-        return {
-          ok: false,
-          error: translateApiError(
-            confirmData.error,
-            locale,
-            unexpectedResponseText
-          ),
-        };
-      }
-      onProgress(100);
-      return { ok: true };
-    }
-  } catch {
-    // Fallback на стандартную серверную загрузку
-  }
-
-  return await uploadSingleFileWithProgress(
-    file,
-    locale,
-    networkErrorText,
-    unexpectedResponseText,
-    onProgress
-  );
-}
-
 export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
   const { locale, t } = useI18n();
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -252,7 +125,7 @@ export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
 
       setCurrentFileName(fileToUpload.name);
       setProgress(0);
-      const result = await uploadSingleFileSmart(
+      const result = await uploadSingleFileWithProgress(
         fileToUpload,
         locale,
         t.dashboard.uploadNetworkError,

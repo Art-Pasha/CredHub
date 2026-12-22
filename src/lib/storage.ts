@@ -164,12 +164,22 @@ export class SupabaseStorageProvider implements StorageProvider {
     this.fetchFn = config.fetchImpl ?? fetch;
   }
 
+  private isJwtKey(): boolean {
+    return (
+      !this.serviceRoleKey.startsWith("sb_") &&
+      this.serviceRoleKey.split(".").length === 3
+    );
+  }
+
   private authHeaders(extra: Record<string, string> = {}): Record<string, string> {
-    return {
-      Authorization: `Bearer ${this.serviceRoleKey}`,
+    const headers: Record<string, string> = {
       apikey: this.serviceRoleKey,
       ...extra,
     };
+    if (this.isJwtKey()) {
+      headers.Authorization = `Bearer ${this.serviceRoleKey}`;
+    }
+    return headers;
   }
 
   private encodeKey(storageKey: string): string {
