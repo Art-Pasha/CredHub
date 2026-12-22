@@ -6,6 +6,7 @@ import {
   CategoryCounts,
   buildFileOrderBy,
   detectFileCategory,
+  getExpirationStatus,
   inferMimeType,
   normalizeCategoryFilter,
   normalizeSortOption,
@@ -27,6 +28,7 @@ export async function GET(request: Request) {
   const searchQuery = (url.searchParams.get("q") || "").trim().toLowerCase();
   const favoritesOnly = url.searchParams.get("favorites") === "1";
   const tagFilter = (url.searchParams.get("tag") || "").trim().toLowerCase();
+  const expiryFilter = (url.searchParams.get("expiry") || "").trim().toLowerCase();
   const sort = normalizeSortOption(url.searchParams.get("sort"));
 
   const where: {
@@ -57,7 +59,7 @@ export async function GET(request: Request) {
     }),
     prisma.fileRecord.findMany({
       where: { userId: user.id },
-      select: { category: true, isFavorite: true, tags: true },
+      select: { category: true, isFavorite: true, tags: true, expiresAt: true },
     }),
   ]);
 
@@ -69,6 +71,7 @@ export async function GET(request: Request) {
     OTHER: 0,
   };
   let favoritesCount = 0;
+  let expiringCount = 0;
   const tagMap = new Map<string, string>();
 
   for (const row of allUserMeta) {
@@ -79,6 +82,10 @@ export async function GET(request: Request) {
     }
     if (row.isFavorite) {
       favoritesCount += 1;
+    }
+    const exp = getExpirationStatus(row.expiresAt);
+    if (exp.status === "expired" || exp.status === "expiring_soon") {
+      expiringCount += 1;
     }
     for (const tag of parseTags(row.tags)) {
       const lower = tag.toLowerCase();
@@ -98,12 +105,24 @@ export async function GET(request: Request) {
       file.tags.some((tag) => tag.toLowerCase() === tagFilter)
     );
   }
+  if (expiryFilter === "expiring") {
+    publicFiles = publicFiles.filter(
+      (file) =>
+        file.expirationStatus === "expired" ||
+        file.expirationStatus === "expiring_soon"
+    );
+  } else if (expiryFilter === "expired") {
+    publicFiles = publicFiles.filter(
+      (file) => file.expirationStatus === "expired"
+    );
+  }
 
   return NextResponse.json(
     {
       files: publicFiles,
       counts,
       favoritesCount,
+      expiringCount,
       availableTags,
     },
     { status: 200 }

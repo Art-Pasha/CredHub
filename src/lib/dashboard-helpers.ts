@@ -20,6 +20,7 @@ export interface FilesApiQueryOptions {
   favoritesOnly?: boolean;
   tag?: string | null;
   sort?: FileSortOption;
+  expiry?: "expiring" | "expired" | null;
 }
 
 export function buildFilesApiUrl(
@@ -41,6 +42,9 @@ export function buildFilesApiUrl(
   const trimmedTag = options?.tag?.trim() ?? "";
   if (trimmedTag.length > 0) {
     params.set("tag", trimmedTag);
+  }
+  if (options?.expiry) {
+    params.set("expiry", options.expiry);
   }
   if (options?.sort && options.sort !== "newest") {
     params.set("sort", options.sort);

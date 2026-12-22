@@ -74,6 +74,19 @@ export function formatFileSizeLocalized(bytes: number, locale: Locale): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} ${units[2]}`;
 }
 
+export function formatShortDateLocalized(
+  isoDate: string,
+  locale: Locale
+): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(getIntlLocale(locale), {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date);
+}
+
 export function formatDateLocalized(isoDate: string, locale: Locale): string {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return "";
@@ -408,6 +421,16 @@ export interface Translations {
     totalSizeLabel: string;
     filesCountSuffix: string;
   };
+  expiry: {
+    sidebarFilter: string;
+    fieldLabel: string;
+    clearDate: string;
+    validUntilPrefix: string;
+    expiresToday: string;
+    expiresInPrefix: string;
+    daysSuffix: string;
+    expiredBadge: string;
+  };
 }
 
 const TRANSLATIONS: Record<Locale, Translations> = {
@@ -612,6 +635,16 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       totalSizeLabel: "Зайнято місця",
       filesCountSuffix: "шт.",
     },
+    expiry: {
+      sidebarFilter: "Строк дії",
+      fieldLabel: "Дійсний до (необов'язково)",
+      clearDate: "Очистити",
+      validUntilPrefix: "Дійсний до",
+      expiresToday: "Спливає сьогодні",
+      expiresInPrefix: "Спливає через",
+      daysSuffix: "дн.",
+      expiredBadge: "Прострочений",
+    },
   },
   ru: {
     appDescription:
@@ -814,6 +847,16 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       totalSizeLabel: "Занято места",
       filesCountSuffix: "шт.",
     },
+    expiry: {
+      sidebarFilter: "Срок действия",
+      fieldLabel: "Действителен до (необязательно)",
+      clearDate: "Очистить",
+      validUntilPrefix: "Действителен до",
+      expiresToday: "Истекает сегодня",
+      expiresInPrefix: "Истекает через",
+      daysSuffix: "дн.",
+      expiredBadge: "Просрочен",
+    },
   },
   en: {
     appDescription:
@@ -1015,6 +1058,16 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       totalFilesLabel: "Total files",
       totalSizeLabel: "Space used",
       filesCountSuffix: "files",
+    },
+    expiry: {
+      sidebarFilter: "Expiring",
+      fieldLabel: "Valid until (optional)",
+      clearDate: "Clear",
+      validUntilPrefix: "Valid until",
+      expiresToday: "Expires today",
+      expiresInPrefix: "Expires in",
+      daysSuffix: "d.",
+      expiredBadge: "Expired",
     },
   },
 };

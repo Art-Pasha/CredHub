@@ -28,13 +28,15 @@ model FileRecord {
   mimeType     String
   size         Int
   description  String?
-  tags         String   @default("")
-  isFavorite   Boolean  @default(false)
+  tags         String    @default("")
+  isFavorite   Boolean   @default(false)
+  expiresAt    DateTime?
   userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt    DateTime @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
 
   @@index([userId, category])
   @@index([userId, nameLower])
   @@index([userId, isFavorite])
+  @@index([userId, expiresAt])
 }

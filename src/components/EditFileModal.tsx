@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Loader2, Star, Tag, X } from "lucide-react";
+import { Calendar, Loader2, Star, Tag, X } from "lucide-react";
 import type { PublicFile } from "@/lib/files";
 import { useI18n } from "@/components/I18nProvider";
 import { translateApiError } from "@/lib/i18n";
@@ -17,6 +17,7 @@ export function EditFileModal({ file, onClose, onSaved }: EditFileModalProps) {
   const [originalName, setOriginalName] = useState("");
   const [description, setDescription] = useState("");
   const [tagsInput, setTagsInput] = useState("");
+  const [expiresAtInput, setExpiresAtInput] = useState("");
   const [isFavorite, setIsFavorite] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +27,7 @@ export function EditFileModal({ file, onClose, onSaved }: EditFileModalProps) {
     setOriginalName(file.originalName);
     setDescription(file.description ?? "");
     setTagsInput(file.tags.join(", "));
+    setExpiresAtInput(file.expiresAt ? file.expiresAt.slice(0, 10) : "");
     setIsFavorite(file.isFavorite);
     setError(null);
   }, [file]);
@@ -60,6 +62,7 @@ export function EditFileModal({ file, onClose, onSaved }: EditFileModalProps) {
           originalName,
           description,
           tags: tagsInput,
+          expiresAt: expiresAtInput ? expiresAtInput : null,
           isFavorite,
         }),
       });
@@ -185,6 +188,39 @@ export function EditFileModal({ file, onClose, onSaved }: EditFileModalProps) {
                 ))}
               </div>
             )}
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label
+                htmlFor="edit-file-expiry"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              >
+                {t.expiry.fieldLabel}
+              </label>
+              {expiresAtInput && (
+                <button
+                  type="button"
+                  onClick={() => setExpiresAtInput("")}
+                  className="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                >
+                  {t.expiry.clearDate}
+                </button>
+              )}
+            </div>
+            <div className="relative">
+              <Calendar
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                id="edit-file-expiry"
+                type="date"
+                value={expiresAtInput}
+                onChange={(e) => setExpiresAtInput(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+            </div>
           </div>
 
           <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">

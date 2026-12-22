@@ -2,6 +2,46 @@ import path from "node:path";
 import type { FileRecord } from "@prisma/client";
 import type { CategoryFilter, FileCategory } from "@/lib/categories";
 
+export type ExpirationStatus = "none" | "valid" | "expiring_soon" | "expired";
+
+export const EXPIRING_SOON_DAYS = 30;
+
+export function getExpirationStatus(
+  expiresAt: Date | string | null | undefined,
+  now: Date = new Date()
+): { status: ExpirationStatus; daysLeft: number | null } {
+  if (!expiresAt) {
+    return { status: "none", daysLeft: null };
+  }
+
+  const target =
+    typeof expiresAt === "string" ? new Date(expiresAt) : expiresAt;
+  if (Number.isNaN(target.getTime())) {
+    return { status: "none", daysLeft: null };
+  }
+
+  const dayMs = 24 * 60 * 60 * 1000;
+  const targetDayUtc = Date.UTC(
+    target.getUTCFullYear(),
+    target.getUTCMonth(),
+    target.getUTCDate()
+  );
+  const nowDayUtc = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate()
+  );
+  const daysLeft = Math.round((targetDayUtc - nowDayUtc) / dayMs);
+
+  if (daysLeft < 0) {
+    return { status: "expired", daysLeft };
+  }
+  if (daysLeft <= EXPIRING_SOON_DAYS) {
+    return { status: "expiring_soon", daysLeft };
+  }
+  return { status: "valid", daysLeft };
+}
+
 export interface PublicFile {
   id: string;
   originalName: string;
@@ -11,6 +51,9 @@ export interface PublicFile {
   description: string | null;
   tags: string[];
   isFavorite: boolean;
+  expiresAt: string | null;
+  expirationStatus: ExpirationStatus;
+  daysUntilExpiry: number | null;
   createdAt: string;
 }
 
@@ -172,6 +215,7 @@ export function normalizeCategoryFilter(
 }
 
 export function toPublicFile(record: FileRecord): PublicFile {
+  const expiry = getExpirationStatus(record.expiresAt);
   return {
     id: record.id,
     originalName: record.originalName,
@@ -181,6 +225,9 @@ export function toPublicFile(record: FileRecord): PublicFile {
     description: record.description ?? null,
     tags: parseTags(record.tags),
     isFavorite: Boolean(record.isFavorite),
+    expiresAt: record.expiresAt ? record.expiresAt.toISOString() : null,
+    expirationStatus: expiry.status,
+    daysUntilExpiry: expiry.daysLeft,
     createdAt: record.createdAt.toISOString(),
   };
 }

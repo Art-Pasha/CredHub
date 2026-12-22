@@ -73,6 +73,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     description?: string | null;
     tags?: string;
     isFavorite?: boolean;
+    expiresAt?: Date | null;
   } = {};
 
   if (body.originalName !== undefined) {
@@ -137,6 +138,26 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
     updateData.isFavorite = body.isFavorite;
+  }
+
+  if (body.expiresAt !== undefined) {
+    if (body.expiresAt === null || body.expiresAt === "") {
+      updateData.expiresAt = null;
+    } else if (typeof body.expiresAt === "string") {
+      const parsed = new Date(body.expiresAt);
+      if (Number.isNaN(parsed.getTime())) {
+        return NextResponse.json(
+          { error: "Некорректная дата срока действия" },
+          { status: 400 }
+        );
+      }
+      updateData.expiresAt = parsed;
+    } else {
+      return NextResponse.json(
+        { error: "Некорректная дата срока действия" },
+        { status: 400 }
+      );
+    }
   }
 
   const updated = await prisma.fileRecord.update({

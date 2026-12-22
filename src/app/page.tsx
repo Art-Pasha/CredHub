@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowUpDown,
+  Clock,
   Download,
   Eye,
   FileCheck2,
@@ -37,6 +38,7 @@ import {
 import {
   formatDateLocalized,
   formatFileSizeLocalized,
+  formatShortDateLocalized,
   translateApiError,
 } from "@/lib/i18n";
 
@@ -67,6 +69,7 @@ export default function HomePage() {
   const [user, setUser] = useState<ShellUserInfo | null>(null);
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("ALL");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [expiringOnly, setExpiringOnly] = useState(false);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [sortOption, setSortOption] = useState<FileSortOption>("newest");
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
@@ -96,6 +99,7 @@ export default function HomePage() {
   const [files, setFiles] = useState<PublicFile[]>([]);
   const [counts, setCounts] = useState<CategoryCounts>(INITIAL_COUNTS);
   const [favoritesCount, setFavoritesCount] = useState(0);
+  const [expiringCount, setExpiringCount] = useState(0);
   const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [loadingFiles, setLoadingFiles] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -151,6 +155,7 @@ export default function HomePage() {
       const url = buildFilesApiUrl(activeCategory, debouncedSearch, {
         favoritesOnly,
         tag: activeTag,
+        expiry: expiringOnly ? "expiring" : null,
         sort: sortOption,
       });
       const res = await fetch(url, { cache: "no-store" });
@@ -172,6 +177,9 @@ export default function HomePage() {
       if (typeof data.favoritesCount === "number") {
         setFavoritesCount(data.favoritesCount);
       }
+      if (typeof data.expiringCount === "number") {
+        setExpiringCount(data.expiringCount);
+      }
       if (Array.isArray(data.availableTags)) {
         setAvailableTags(data.availableTags as string[]);
       }
@@ -184,6 +192,7 @@ export default function HomePage() {
     activeCategory,
     activeTag,
     debouncedSearch,
+    expiringOnly,
     favoritesOnly,
     locale,
     router,
@@ -250,40 +259,116 @@ export default function HomePage() {
 
   const currentCategoryInfo = t.categories[activeCategory] ?? t.categories.ALL;
 
-  const sidebarExtra = (
-    <div className="space-y-5 border-t border-slate-200 pt-4 dark:border-slate-800">
-      {/* Фільтр «Обране» */}
-      <button
-        type="button"
-        onClick={() => setFavoritesOnly((prev) => !prev)}
-        aria-pressed={favoritesOnly}
-        className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors ${
-          favoritesOnly
-            ? "bg-amber-500 text-white shadow-sm"
-            : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/80"
-        }`}
-      >
-        <span className="flex items-center gap-3 truncate">
-          <Star
-            className={`h-4 w-4 shrink-0 ${
-              favoritesOnly
-                ? "fill-white text-white"
-                : "text-amber-500 dark:text-amber-400"
-            }`}
-            aria-hidden="true"
-          />
-          <span className="truncate">{t.metadata.favoritesFilter}</span>
+  const renderExpiryBadge = (file: PublicFile) => {
+    if (!file.expiresAt || file.expirationStatus === "none") return null;
+    const formattedDate = formatShortDateLocalized(file.expiresAt, locale);
+
+    if (file.expirationStatus === "expired") {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-inset ring-red-200 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-900/60">
+          <Clock className="h-3 w-3" aria-hidden="true" />
+          <span>
+            {t.expiry.expiredBadge} ({formattedDate})
+          </span>
         </span>
-        <span
-          className={`ml-2 inline-flex min-w-[1.5rem] items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+      );
+    }
+
+    if (file.expirationStatus === "expiring_soon") {
+      const days = file.daysUntilExpiry ?? 0;
+      const label =
+        days === 0
+          ? t.expiry.expiresToday
+          : `${t.expiry.expiresInPrefix} ${days} ${t.expiry.daysSuffix}`;
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900/60">
+          <Clock className="h-3 w-3" aria-hidden="true" />
+          <span>{label}</span>
+        </span>
+      );
+    }
+
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-900/60">
+        <Clock className="h-3 w-3" aria-hidden="true" />
+        <span>
+          {t.expiry.validUntilPrefix} {formattedDate}
+        </span>
+      </span>
+    );
+  };
+
+  const sidebarExtra = (
+    <div className="space-y-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+      <div className="space-y-1">
+        {/* Фільтр «Обране» */}
+        <button
+          type="button"
+          onClick={() => setFavoritesOnly((prev) => !prev)}
+          aria-pressed={favoritesOnly}
+          className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors ${
             favoritesOnly
-              ? "bg-white/20 text-white"
-              : "bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              ? "bg-amber-500 text-white shadow-sm"
+              : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/80"
           }`}
         >
-          {favoritesCount}
-        </span>
-      </button>
+          <span className="flex items-center gap-3 truncate">
+            <Star
+              className={`h-4 w-4 shrink-0 ${
+                favoritesOnly
+                  ? "fill-white text-white"
+                  : "text-amber-500 dark:text-amber-400"
+              }`}
+              aria-hidden="true"
+            />
+            <span className="truncate">{t.metadata.favoritesFilter}</span>
+          </span>
+          <span
+            className={`ml-2 inline-flex min-w-[1.5rem] items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+              favoritesOnly
+                ? "bg-white/20 text-white"
+                : "bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            }`}
+          >
+            {favoritesCount}
+          </span>
+        </button>
+
+        {/* Фільтр «Строк дії» */}
+        <button
+          type="button"
+          onClick={() => setExpiringOnly((prev) => !prev)}
+          aria-pressed={expiringOnly}
+          className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+            expiringOnly
+              ? "bg-rose-600 text-white shadow-sm"
+              : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/80"
+          }`}
+        >
+          <span className="flex items-center gap-3 truncate">
+            <Clock
+              className={`h-4 w-4 shrink-0 ${
+                expiringOnly
+                  ? "text-white"
+                  : "text-rose-500 dark:text-rose-400"
+              }`}
+              aria-hidden="true"
+            />
+            <span className="truncate">{t.expiry.sidebarFilter}</span>
+          </span>
+          <span
+            className={`ml-2 inline-flex min-w-[1.5rem] items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+              expiringOnly
+                ? "bg-white/20 text-white"
+                : expiringCount > 0
+                  ? "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300"
+                  : "bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            }`}
+          >
+            {expiringCount}
+          </span>
+        </button>
+      </div>
 
       {/* Хмара тегів */}
       {availableTags.length > 0 && (
@@ -359,6 +444,17 @@ export default function HomePage() {
                 >
                   <Star className="h-3 w-3 fill-current" />
                   <span>{t.metadata.favoritesFilter}</span>
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {expiringOnly && (
+                <button
+                  type="button"
+                  onClick={() => setExpiringOnly(false)}
+                  className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
+                >
+                  <Clock className="h-3 w-3" />
+                  <span>{t.expiry.sidebarFilter}</span>
                   <X className="h-3 w-3" />
                 </button>
               )}
@@ -594,6 +690,10 @@ export default function HomePage() {
                           {formatDateLocalized(file.createdAt, locale)}
                         </p>
 
+                        {renderExpiryBadge(file) && (
+                          <div className="mt-2">{renderExpiryBadge(file)}</div>
+                        )}
+
                         {file.tags.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1">
                             {file.tags.map((tag) => (
@@ -717,6 +817,7 @@ export default function HomePage() {
                               >
                                 {localizedCategoryLabel}
                               </span>
+                              {renderExpiryBadge(file)}
                             </div>
 
                             {file.description && (
