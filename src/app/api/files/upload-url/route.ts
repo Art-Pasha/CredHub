@@ -58,9 +58,13 @@ export async function POST(request: Request) {
       },
       { status: 200 }
     );
-  } catch {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[api/files/upload-url] Signed upload failed:", message);
     return NextResponse.json(
-      { error: "Не удалось подготовить прямую загрузку в облачное хранилище" },
+      {
+        error: `Не удалось подготовить прямую загрузку в облачное хранилище: ${message}`,
+      },
       { status: 500 }
     );
   }

@@ -195,12 +195,22 @@ export async function POST(request: Request) {
   const category = detectFileCategory(originalName, mimeType);
 
   const storage = getStorageProvider();
-  const saved = await storage.save({
-    buffer,
-    originalName,
-    mimeType,
-    folder: `files/${user.id}`,
-  });
+  let saved;
+  try {
+    saved = await storage.save({
+      buffer,
+      originalName,
+      mimeType,
+      folder: `files/${user.id}`,
+    });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[api/files POST] Storage save failed:", message);
+    return NextResponse.json(
+      { error: `Ошибка сохранения файла в хранилище: ${message}` },
+      { status: 500 }
+    );
+  }
 
   const record = await prisma.fileRecord.create({
     data: {

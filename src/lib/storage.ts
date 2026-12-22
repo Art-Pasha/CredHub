@@ -177,6 +177,24 @@ export class SupabaseStorageProvider implements StorageProvider {
     return segments.map((seg) => encodeURIComponent(seg)).join("/");
   }
 
+  private async readErrorDetail(res: Response): Promise<string> {
+    try {
+      const text = await res.text();
+      if (!text) return "";
+      try {
+        const parsed = JSON.parse(text) as {
+          message?: string;
+          error?: string;
+        };
+        return (parsed.message || parsed.error || text).slice(0, 200);
+      } catch {
+        return text.slice(0, 200);
+      }
+    } catch {
+      return "";
+    }
+  }
+
   async save(input: SaveFileInput): Promise<SaveFileResult> {
     const storageKey = buildSafeStorageKey(input.originalName, input.folder);
     const encodedKey = this.encodeKey(storageKey);
@@ -192,7 +210,10 @@ export class SupabaseStorageProvider implements StorageProvider {
     });
 
     if (!res.ok) {
-      throw new Error(`Supabase Storage save error: HTTP ${res.status}`);
+      const detail = await this.readErrorDetail(res);
+      throw new Error(
+        `Supabase Storage save error: HTTP ${res.status}${detail ? ` (${detail})` : ""}`
+      );
     }
 
     return {
@@ -211,7 +232,10 @@ export class SupabaseStorageProvider implements StorageProvider {
     });
 
     if (!res.ok) {
-      throw new Error(`Supabase Storage read error: HTTP ${res.status}`);
+      const detail = await this.readErrorDetail(res);
+      throw new Error(
+        `Supabase Storage read error: HTTP ${res.status}${detail ? ` (${detail})` : ""}`
+      );
     }
 
     return Buffer.from(await res.arrayBuffer());
@@ -228,7 +252,10 @@ export class SupabaseStorageProvider implements StorageProvider {
     });
 
     if (!res.ok && res.status !== 404) {
-      throw new Error(`Supabase Storage delete error: HTTP ${res.status}`);
+      const detail = await this.readErrorDetail(res);
+      throw new Error(
+        `Supabase Storage delete error: HTTP ${res.status}${detail ? ` (${detail})` : ""}`
+      );
     }
   }
 
@@ -253,12 +280,17 @@ export class SupabaseStorageProvider implements StorageProvider {
 
     const res = await this.fetchFn(signEndpoint, {
       method: "POST",
-      headers: this.authHeaders({ "Content-Type": "application/json" }),
+      headers: this.authHeaders({
+        "Content-Type": "application/json",
+        "x-upsert": "true",
+      }),
+      body: JSON.stringify({}),
     });
 
     if (!res.ok) {
+      const detail = await this.readErrorDetail(res);
       throw new Error(
-        `Supabase Storage signed upload error: HTTP ${res.status}`
+        `Supabase Storage signed upload error: HTTP ${res.status}${detail ? ` (${detail})` : ""}`
       );
     }
 

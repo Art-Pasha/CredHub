@@ -148,7 +148,19 @@ async function uploadSingleFileSmart(
         unexpectedResponseText,
         onProgress
       );
-      if (!directRes.ok) return directRes;
+      if (!directRes.ok) {
+        // Для файлів до 4 МБ робимо безпечний fallback на серверну загрузку
+        if (file.size <= 4 * 1024 * 1024) {
+          return await uploadSingleFileWithProgress(
+            file,
+            locale,
+            networkErrorText,
+            unexpectedResponseText,
+            onProgress
+          );
+        }
+        return directRes;
+      }
 
       const confirmRes = await fetch("/api/files/confirm-upload", {
         method: "POST",
