@@ -10,15 +10,16 @@ import {
   FolderOpen,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   ShieldCheck,
   User,
   X,
 } from "lucide-react";
-import {
-  CategoryFilter,
-  SIDEBAR_CATEGORIES,
-} from "@/lib/categories";
+import { CategoryFilter, SIDEBAR_CATEGORIES } from "@/lib/categories";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useI18n } from "@/components/I18nProvider";
 
 export interface ShellUserInfo {
   name: string;
@@ -33,6 +34,8 @@ export interface DashboardShellProps {
   user?: ShellUserInfo | null;
   onLogout?: () => void;
   headerActions?: React.ReactNode;
+  defaultSidebarCollapsed?: boolean;
+  sidebarExtra?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -58,9 +61,15 @@ export function DashboardShell({
   user,
   onLogout,
   headerActions,
+  defaultSidebarCollapsed = false,
+  sidebarExtra,
   children,
 }: DashboardShellProps) {
+  const { t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(
+    !defaultSidebarCollapsed
+  );
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -80,16 +89,17 @@ export function DashboardShell({
   };
 
   const renderSidebarContent = () => (
-    <div className="flex h-full flex-col justify-between p-4">
+    <div className="flex h-full flex-col p-4">
       <div>
         <div className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          Категории файлов
+          {t.shell.categoriesHeading}
         </div>
-        <nav aria-label="Категории документов" className="space-y-1">
+        <nav aria-label={t.shell.categoriesNavAria} className="space-y-1">
           {SIDEBAR_CATEGORIES.map((item) => {
             const Icon = getCategoryIcon(item.id);
             const isActive = activeCategory === item.id;
             const count = categoryCounts?.[item.id];
+            const localizedLabel = t.categories[item.id].label;
 
             return (
               <button
@@ -112,7 +122,7 @@ export function DashboardShell({
                     }`}
                     aria-hidden="true"
                   />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate">{localizedLabel}</span>
                 </span>
 
                 {typeof count === "number" && (
@@ -130,33 +140,51 @@ export function DashboardShell({
             );
           })}
         </nav>
-      </div>
 
-      <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
-        <p className="font-semibold text-slate-800 dark:text-slate-200">
-          Лимит загрузки: 5 МБ
-        </p>
-        <p className="mt-1 leading-relaxed">
-          Поддерживаются PDF, Word, Excel, изображения и текстовые документы.
-        </p>
+        {sidebarExtra && <div className="mt-5">{sidebarExtra}</div>}
       </div>
     </div>
   );
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-      {/* Верхняя шапка */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+      {/* Верхня шапка на всю ширину екрана */}
+      <header className="sticky top-0 z-30 w-full border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+        <div className="flex h-16 w-full items-center justify-between gap-2 px-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            {/* Мобільна кнопка меню */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Открыть меню категорий"
+              aria-label={t.shell.openMobileMenuAria}
               aria-expanded={mobileMenuOpen}
               className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:hidden dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
+            </button>
+
+            {/* Десктопна кнопка згортання/розгортання лівої панелі */}
+            <button
+              type="button"
+              onClick={() => setDesktopSidebarOpen((prev) => !prev)}
+              aria-label={
+                desktopSidebarOpen
+                  ? t.shell.collapseSidebarAria
+                  : t.shell.expandSidebarAria
+              }
+              aria-expanded={desktopSidebarOpen}
+              title={
+                desktopSidebarOpen
+                  ? t.shell.collapseSidebarAria
+                  : t.shell.expandSidebarAria
+              }
+              className="hidden items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:inline-flex dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              {desktopSidebarOpen ? (
+                <PanelLeftClose className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <PanelLeftOpen className="h-5 w-5" aria-hidden="true" />
+              )}
             </button>
 
             <Link
@@ -170,15 +198,16 @@ export function DashboardShell({
             </Link>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             {headerActions}
+            <LanguageSwitcher />
             <ThemeToggle />
 
             {user ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <Link
                   href="/profile"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-100 sm:px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   {user.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -199,8 +228,8 @@ export function DashboardShell({
                   <button
                     type="button"
                     onClick={onLogout}
-                    aria-label="Выйти из аккаунта"
-                    title="Выйти"
+                    aria-label={t.shell.logoutAria}
+                    title={t.shell.logout}
                     className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-sm transition-colors hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                   >
                     <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -210,23 +239,23 @@ export function DashboardShell({
             ) : (
               <Link
                 href="/profile"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-100 sm:px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <User className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                <span className="hidden sm:inline">Профиль</span>
+                <span className="hidden sm:inline">{t.shell.profile}</span>
               </Link>
             )}
           </div>
         </div>
       </header>
 
-      {/* Мобильное выдвижное меню (ширина от 320px/375px) */}
+      {/* Мобільне висувне меню */}
       {mobileMenuOpen && (
         <div
           className="fixed inset-0 z-50 flex md:hidden"
           role="dialog"
           aria-modal="true"
-          aria-label="Навигация по категориям"
+          aria-label={t.shell.categoriesNavAria}
         >
           <div
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
@@ -241,7 +270,7 @@ export function DashboardShell({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                aria-label="Закрыть меню категорий"
+                aria-label={t.shell.closeMobileMenuAria}
                 className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -252,15 +281,19 @@ export function DashboardShell({
         </div>
       )}
 
-      {/* Основная сетка: боковая панель на десктопе + рабочая область */}
-      <div className="mx-auto flex w-full max-w-7xl flex-1">
-        <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
-          <div className="sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
-            {renderSidebarContent()}
-          </div>
-        </aside>
+      {/* Основна сітка: ліва панель притиснута до лівого краю екрана */}
+      <div className="flex w-full flex-1">
+        {desktopSidebarOpen && (
+          <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
+            <div className="sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+              {renderSidebarContent()}
+            </div>
+          </aside>
+        )}
 
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
+        </main>
       </div>
     </div>
   );

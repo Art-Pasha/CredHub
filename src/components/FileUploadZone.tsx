@@ -2,7 +2,12 @@
 
 import React, { useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, UploadCloud } from "lucide-react";
-import { validateUploadFile } from "@/lib/dashboard-helpers";
+import { useI18n } from "@/components/I18nProvider";
+import {
+  Locale,
+  translateApiError,
+  validateUploadFileLocalized,
+} from "@/lib/i18n";
 
 export interface FileUploadZoneProps {
   onUploadComplete: () => void;
@@ -10,6 +15,9 @@ export interface FileUploadZoneProps {
 
 function uploadSingleFileWithProgress(
   file: File,
+  locale: Locale,
+  networkErrorText: string,
+  unexpectedResponseText: string,
   onProgress: (percent: number) => void
 ): Promise<{ ok: boolean; error?: string }> {
   return new Promise((resolve) => {
@@ -32,13 +40,17 @@ function uploadSingleFileWithProgress(
         } else {
           resolve({
             ok: false,
-            error: data.error || `Ошибка загрузки (код ${xhr.status})`,
+            error: translateApiError(
+              data.error,
+              locale,
+              `${unexpectedResponseText} (${xhr.status})`
+            ),
           });
         }
       } catch {
         resolve({
           ok: xhr.status >= 200 && xhr.status < 300,
-          error: "Неожиданный ответ сервера при загрузке",
+          error: unexpectedResponseText,
         });
       }
     });
@@ -46,7 +58,7 @@ function uploadSingleFileWithProgress(
     xhr.addEventListener("error", () => {
       resolve({
         ok: false,
-        error: "Ошибка сети при загрузке файла. Попробуйте ещё раз.",
+        error: networkErrorText,
       });
     });
 
@@ -56,6 +68,7 @@ function uploadSingleFileWithProgress(
 }
 
 export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
+  const { locale, t } = useI18n();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -77,7 +90,7 @@ export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
     const errors: string[] = [];
 
     for (const file of files) {
-      const clientError = validateUploadFile(file);
+      const clientError = validateUploadFileLocalized(file, locale);
       if (clientError) {
         errors.push(clientError);
         continue;
@@ -85,7 +98,13 @@ export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
 
       setCurrentFileName(file.name);
       setProgress(0);
-      const result = await uploadSingleFileWithProgress(file, setProgress);
+      const result = await uploadSingleFileWithProgress(
+        file,
+        locale,
+        t.dashboard.uploadNetworkError,
+        t.dashboard.uploadUnexpectedResponse,
+        setProgress
+      );
       if (result.ok) {
         uploadedCount += 1;
       } else if (result.error) {
@@ -111,8 +130,8 @@ export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
         type: "success",
         text:
           uploadedCount === 1
-            ? "Файл успешно загружен и распределён по категории."
-            : `Успешно загружено файлов: ${uploadedCount}.`,
+            ? t.dashboard.uploadSingleSuccess
+            : `${t.dashboard.uploadMultiSuccessPrefix}: ${uploadedCount}.`,
       });
     }
   };
@@ -133,7 +152,7 @@ export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
   };
 
   return (
-    <section aria-label="Загрузка документов" className="space-y-3">
+    <section aria-label={t.dashboard.uploadAria} className="space-y-3">
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -154,7 +173,7 @@ export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
           onChange={handleInputChange}
           disabled={uploading}
           className="hidden"
-          aria-label="Выбрать файлы для загрузки"
+          aria-label={t.dashboard.uploadChooseButton}
         />
 
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
@@ -167,13 +186,12 @@ export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
 
         <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-white">
           {uploading
-            ? `Загрузка: ${currentFileName ?? "файл"}...`
-            : "Перетащите файлы сюда или выберите на устройстве"}
+            ? `${t.dashboard.uploadUploadingPrefix}: ${currentFileName ?? ""}...`
+            : t.dashboard.uploadDropTitle}
         </h2>
 
         <p className="mx-auto mt-1 max-w-lg text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-          PDF, Word (.doc, .docx), Excel (.xls, .xlsx), изображения, текст и
-          прочие документы. Максимальный размер одного файла — 5 МБ.
+          {t.dashboard.uploadSubtitle}
         </p>
 
         {uploading ? (
@@ -196,7 +214,7 @@ export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
             >
               <UploadCloud className="h-4 w-4" aria-hidden="true" />
-              <span>Выбрать файлы</span>
+              <span>{t.dashboard.uploadChooseButton}</span>
             </button>
           </div>
         )}

@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import { AlertTriangle, Loader2, Trash2 } from "lucide-react";
 import type { PublicFile } from "@/lib/files";
+import { useI18n } from "@/components/I18nProvider";
 
 export interface DeleteConfirmModalProps {
   file: PublicFile | null;
@@ -17,6 +18,8 @@ export function DeleteConfirmModal({
   onCancel,
   onConfirm,
 }: DeleteConfirmModalProps) {
+  const { t } = useI18n();
+
   useEffect(() => {
     if (!file || deleting) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -52,14 +55,14 @@ export function DeleteConfirmModal({
               id="delete-modal-title"
               className="text-base font-semibold text-slate-900 dark:text-white"
             >
-              Удалить документ?
+              {t.deleteModal.title}
             </h2>
             <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-              Файл{" "}
+              {t.deleteModal.bodyBeforeName}
               <span className="break-all font-medium text-slate-900 dark:text-slate-100">
                 «{file.originalName}»
-              </span>{" "}
-              будет безвозвратно удалён из базы данных и хранилища.
+              </span>
+              {t.deleteModal.bodyAfterName}
             </p>
           </div>
         </div>
@@ -71,7 +74,7 @@ export function DeleteConfirmModal({
             onClick={onCancel}
             className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            Отмена
+            {t.deleteModal.cancel}
           </button>
 
           <button
@@ -85,7 +88,9 @@ export function DeleteConfirmModal({
             ) : (
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             )}
-            <span>{deleting ? "Удаление..." : "Удалить"}</span>
+            <span>
+              {deleting ? t.deleteModal.deleting : t.deleteModal.confirm}
+            </span>
           </button>
         </div>
       </div>

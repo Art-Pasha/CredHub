@@ -5,9 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2, Lock, Mail, ShieldCheck, User } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useI18n } from "@/components/I18nProvider";
+import { translateApiError } from "@/lib/i18n";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { locale, t } = useI18n();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,12 +24,12 @@ export default function RegisterPage() {
     setError(null);
 
     if (password.length < 6) {
-      setError("Пароль должен содержать минимум 6 символов");
+      setError(t.profile.passwordTooShort);
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Пароли не совпадают");
+      setError(t.profile.passwordMismatch);
       return;
     }
 
@@ -40,14 +44,16 @@ export default function RegisterPage() {
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setError(data.error || "Не удалось завершить регистрацию");
+        setError(
+          translateApiError(data.error, locale, t.auth.registerErrorFallback)
+        );
         return;
       }
 
       router.push("/");
       router.refresh();
     } catch {
-      setError("Ошибка соединения с сервером. Попробуйте снова.");
+      setError(t.auth.networkError);
     } finally {
       setSubmitting(false);
     }
@@ -55,21 +61,26 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 px-4 py-6 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <div className="mx-auto flex w-full max-w-md items-center justify-between">
+      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </span>
           <span className="text-lg">CredHub</span>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher />
+          <ThemeToggle />
+        </div>
       </div>
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
-          <h1 className="text-2xl font-bold tracking-tight">Регистрация</h1>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {t.auth.registerTitle}
+          </h1>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-            Создайте личный кабинет для хранения дипломов и сертификатов.
+            {t.auth.registerSubtitle}
           </p>
 
           {error && (
@@ -87,7 +98,7 @@ export default function RegisterPage() {
                 htmlFor="register-name"
                 className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
-                Имя
+                {t.auth.nameLabel}
               </label>
               <div className="relative">
                 <User
@@ -102,7 +113,7 @@ export default function RegisterPage() {
                   autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Иван Петров"
+                  placeholder={t.auth.namePlaceholder}
                   className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 />
               </div>
@@ -113,7 +124,7 @@ export default function RegisterPage() {
                 htmlFor="register-email"
                 className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
-                Email
+                {t.auth.emailLabel}
               </label>
               <div className="relative">
                 <Mail
@@ -138,7 +149,7 @@ export default function RegisterPage() {
                 htmlFor="register-password"
                 className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
-                Пароль
+                {t.auth.passwordLabel}
               </label>
               <div className="relative">
                 <Lock
@@ -153,7 +164,7 @@ export default function RegisterPage() {
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Минимум 6 символов"
+                  placeholder={t.auth.passwordRegisterPlaceholder}
                   className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 />
               </div>
@@ -164,7 +175,7 @@ export default function RegisterPage() {
                 htmlFor="register-confirm"
                 className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
-                Подтвердите пароль
+                {t.auth.confirmPasswordLabel}
               </label>
               <div className="relative">
                 <Lock
@@ -179,7 +190,7 @@ export default function RegisterPage() {
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Повторите пароль"
+                  placeholder={t.auth.confirmPasswordPlaceholder}
                   className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 />
               </div>
@@ -193,17 +204,19 @@ export default function RegisterPage() {
               {submitting && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               )}
-              <span>{submitting ? "Создаём аккаунт..." : "Зарегистрироваться"}</span>
+              <span>
+                {submitting ? t.auth.registerSubmitting : t.auth.registerSubmit}
+              </span>
             </button>
           </form>
 
           <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
-            Уже есть аккаунт?{" "}
+            {t.auth.hasAccount}{" "}
             <Link
               href="/login"
               className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
             >
-              Войти
+              {t.auth.goToLogin}
             </Link>
           </p>
         </div>

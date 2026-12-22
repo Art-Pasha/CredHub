@@ -13,6 +13,8 @@ import {
   User,
 } from "lucide-react";
 import { DashboardShell, ShellUserInfo } from "@/components/DashboardShell";
+import { useI18n } from "@/components/I18nProvider";
+import { translateApiError } from "@/lib/i18n";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = [
@@ -24,12 +26,13 @@ const ALLOWED_IMAGE_TYPES = [
 
 export default function ProfilePage() {
   const router = useRouter();
+  const { locale, t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [user, setUser] = useState<ShellUserInfo | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Личные данные
+  // Особисті дані
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
@@ -80,7 +83,7 @@ export default function ProfilePage() {
         if (active) setLoading(false);
       }
     }
-    loadProfile();
+    void loadProfile();
     return () => {
       active = false;
     };
@@ -104,7 +107,7 @@ export default function ProfilePage() {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
       setAvatarMessage({
         type: "error",
-        text: "Допустимы только изображения (JPG, PNG, WebP, GIF).",
+        text: t.profile.avatarInvalidType,
       });
       return;
     }
@@ -112,7 +115,7 @@ export default function ProfilePage() {
     if (file.size > MAX_AVATAR_BYTES) {
       setAvatarMessage({
         type: "error",
-        text: "Размер изображения превышает лимит 5 МБ.",
+        text: t.profile.avatarTooLarge,
       });
       return;
     }
@@ -131,7 +134,11 @@ export default function ProfilePage() {
       if (!res.ok) {
         setAvatarMessage({
           type: "error",
-          text: data.error || "Не удалось загрузить аватар.",
+          text: translateApiError(
+            data.error,
+            locale,
+            t.profile.avatarErrorFallback
+          ),
         });
         return;
       }
@@ -143,12 +150,12 @@ export default function ProfilePage() {
       });
       setAvatarMessage({
         type: "success",
-        text: "Аватар профиля обновлён.",
+        text: t.profile.avatarSuccess,
       });
     } catch {
       setAvatarMessage({
         type: "error",
-        text: "Ошибка соединения при загрузке изображения.",
+        text: t.profile.avatarNetworkError,
       });
     } finally {
       setAvatarUploading(false);
@@ -171,7 +178,11 @@ export default function ProfilePage() {
       if (!res.ok) {
         setProfileMessage({
           type: "error",
-          text: data.error || "Не удалось обновить данные профиля.",
+          text: translateApiError(
+            data.error,
+            locale,
+            t.profile.profileErrorFallback
+          ),
         });
         return;
       }
@@ -185,12 +196,12 @@ export default function ProfilePage() {
       setEmail(data.user.email);
       setProfileMessage({
         type: "success",
-        text: "Имя и email успешно сохранены.",
+        text: t.profile.profileSuccess,
       });
     } catch {
       setProfileMessage({
         type: "error",
-        text: "Ошибка соединения с сервером.",
+        text: t.profile.profileNetworkError,
       });
     } finally {
       setProfileSaving(false);
@@ -204,7 +215,7 @@ export default function ProfilePage() {
     if (newPassword.length < 6) {
       setPasswordMessage({
         type: "error",
-        text: "Новый пароль должен содержать минимум 6 символов.",
+        text: t.profile.passwordTooShort,
       });
       return;
     }
@@ -212,7 +223,7 @@ export default function ProfilePage() {
     if (newPassword !== confirmPassword) {
       setPasswordMessage({
         type: "error",
-        text: "Новые пароли не совпадают.",
+        text: t.profile.passwordMismatch,
       });
       return;
     }
@@ -229,7 +240,11 @@ export default function ProfilePage() {
       if (!res.ok) {
         setPasswordMessage({
           type: "error",
-          text: data.error || "Не удалось изменить пароль.",
+          text: translateApiError(
+            data.error,
+            locale,
+            t.profile.passwordErrorFallback
+          ),
         });
         return;
       }
@@ -239,12 +254,12 @@ export default function ProfilePage() {
       setConfirmPassword("");
       setPasswordMessage({
         type: "success",
-        text: "Пароль успешно изменён.",
+        text: t.profile.passwordSuccess,
       });
     } catch {
       setPasswordMessage({
         type: "error",
-        text: "Ошибка соединения с сервером.",
+        text: t.profile.passwordNetworkError,
       });
     } finally {
       setPasswordSaving(false);
@@ -263,6 +278,7 @@ export default function ProfilePage() {
       user={user}
       onLogout={handleLogout}
       onSelectCategory={() => router.push("/")}
+      defaultSidebarCollapsed={true}
     >
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -272,13 +288,13 @@ export default function ProfilePage() {
               className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Назад к документам</span>
+              <span>{t.profile.backToDocuments}</span>
             </Link>
             <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              Профиль пользователя
+              {t.profile.title}
             </h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              Управляйте аватаром, личными данными и паролем аккаунта.
+              {t.profile.subtitle}
             </p>
           </div>
         </div>
@@ -289,9 +305,11 @@ export default function ProfilePage() {
           </div>
         ) : (
           <>
-            {/* Секция 1: Аватар */}
+            {/* Секція 1: Аватар */}
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="text-lg font-semibold">Изображение профиля</h2>
+              <h2 className="text-lg font-semibold">
+                {t.profile.avatarHeading}
+              </h2>
               <div className="mt-4 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
                 <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-indigo-50 text-xl font-bold text-indigo-700 dark:border-slate-700 dark:bg-indigo-950/60 dark:text-indigo-300">
                   {user?.avatarUrl ? (
@@ -326,11 +344,13 @@ export default function ProfilePage() {
                       <Camera className="h-4 w-4" aria-hidden="true" />
                     )}
                     <span>
-                      {avatarUploading ? "Загрузка..." : "Загрузить аватар"}
+                      {avatarUploading
+                        ? t.profile.uploadingAvatar
+                        : t.profile.uploadAvatar}
                     </span>
                   </button>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Поддерживаются JPG, PNG, WebP, GIF размером до 5 МБ.
+                    {t.profile.avatarHint}
                   </p>
                 </div>
               </div>
@@ -352,16 +372,18 @@ export default function ProfilePage() {
               )}
             </section>
 
-            {/* Секция 2: Имя и Email */}
+            {/* Секція 2: Ім'я та Email */}
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="text-lg font-semibold">Личные данные</h2>
+              <h2 className="text-lg font-semibold">
+                {t.profile.personalHeading}
+              </h2>
               <form onSubmit={handleProfileSubmit} className="mt-4 space-y-4">
                 <div>
                   <label
                     htmlFor="profile-name"
                     className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                   >
-                    Имя
+                    {t.profile.nameLabel}
                   </label>
                   <div className="relative">
                     <User
@@ -385,7 +407,7 @@ export default function ProfilePage() {
                     htmlFor="profile-email"
                     className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                   >
-                    Email
+                    {t.profile.emailLabel}
                   </label>
                   <div className="relative">
                     <Mail
@@ -428,22 +450,26 @@ export default function ProfilePage() {
                     <Loader2 className="h-4 w-4 animate-spin" />
                   )}
                   <span>
-                    {profileSaving ? "Сохранение..." : "Сохранить изменения"}
+                    {profileSaving
+                      ? t.profile.savingChanges
+                      : t.profile.saveChanges}
                   </span>
                 </button>
               </form>
             </section>
 
-            {/* Секция 3: Смена пароля */}
+            {/* Секція 3: Зміна пароля */}
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="text-lg font-semibold">Смена пароля</h2>
+              <h2 className="text-lg font-semibold">
+                {t.profile.passwordHeading}
+              </h2>
               <form onSubmit={handlePasswordSubmit} className="mt-4 space-y-4">
                 <div>
                   <label
                     htmlFor="current-password"
                     className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                   >
-                    Текущий пароль
+                    {t.profile.currentPasswordLabel}
                   </label>
                   <div className="relative">
                     <Lock
@@ -468,7 +494,7 @@ export default function ProfilePage() {
                       htmlFor="new-password"
                       className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                     >
-                      Новый пароль
+                      {t.profile.newPasswordLabel}
                     </label>
                     <input
                       id="new-password"
@@ -478,7 +504,7 @@ export default function ProfilePage() {
                       autoComplete="new-password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Минимум 6 символов"
+                      placeholder={t.profile.newPasswordPlaceholder}
                       className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                     />
                   </div>
@@ -488,7 +514,7 @@ export default function ProfilePage() {
                       htmlFor="confirm-new-password"
                       className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                     >
-                      Подтвердите новый пароль
+                      {t.profile.confirmNewPasswordLabel}
                     </label>
                     <input
                       id="confirm-new-password"
@@ -498,7 +524,7 @@ export default function ProfilePage() {
                       autoComplete="new-password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Повторите пароль"
+                      placeholder={t.profile.confirmNewPasswordPlaceholder}
                       className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                     />
                   </div>
@@ -529,7 +555,9 @@ export default function ProfilePage() {
                     <Loader2 className="h-4 w-4 animate-spin" />
                   )}
                   <span>
-                    {passwordSaving ? "Обновляем..." : "Обновить пароль"}
+                    {passwordSaving
+                      ? t.profile.updatingPassword
+                      : t.profile.updatePassword}
                   </span>
                 </button>
               </form>

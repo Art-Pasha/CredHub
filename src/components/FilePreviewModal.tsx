@@ -11,19 +11,16 @@ import {
 } from "lucide-react";
 import type { PublicFile } from "@/lib/files";
 import type { FilePreviewPayload } from "@/lib/preview";
+import { useI18n } from "@/components/I18nProvider";
+import { formatFileSizeLocalized, translateApiError } from "@/lib/i18n";
 
 export interface FilePreviewModalProps {
   file: PublicFile | null;
   onClose: () => void;
 }
 
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} Б`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} МБ`;
-}
-
 export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
+  const { locale, t } = useI18n();
   const [preview, setPreview] = useState<FilePreviewPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +58,13 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           if (!cancelled) {
-            setError(data.error || "Не удалось загрузить предпросмотр файла.");
+            setError(
+              translateApiError(
+                data.error,
+                locale,
+                t.preview.loadErrorFallback
+              )
+            );
           }
           return;
         }
@@ -70,22 +73,23 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
         }
       } catch {
         if (!cancelled) {
-          setError("Ошибка соединения при загрузке предпросмотра.");
+          setError(t.preview.networkError);
         }
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
 
-    loadPreview(file.id);
+    void loadPreview(file.id);
     return () => {
       cancelled = true;
     };
-  }, [file]);
+  }, [file, locale, t.preview.loadErrorFallback, t.preview.networkError]);
 
   if (!file) return null;
 
   const downloadUrl = `/api/files/${file.id}/download`;
+  const categoryLabel = t.categories[file.category]?.label ?? file.category;
 
   return (
     <div
@@ -100,7 +104,7 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
       />
 
       <div className="relative z-10 flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-        {/* Шапка окна просмотра */}
+        {/* Шапка вікна перегляду */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 dark:border-slate-800">
           <div className="min-w-0 flex-1">
             <h2
@@ -110,7 +114,7 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
               {file.originalName}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              {file.category} · {formatFileSize(file.size)}
+              {categoryLabel} · {formatFileSizeLocalized(file.size, locale)}
             </p>
           </div>
 
@@ -121,13 +125,13 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
               className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 sm:text-sm"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              <span>Скачать оригинал</span>
+              <span>{t.preview.downloadOriginal}</span>
             </a>
 
             <button
               type="button"
               onClick={onClose}
-              aria-label="Закрыть окно просмотра"
+              aria-label={t.preview.closeAria}
               className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <X className="h-5 w-5" aria-hidden="true" />
@@ -135,12 +139,12 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
           </div>
         </div>
 
-        {/* Область содержимого */}
+        {/* Область вмісту */}
         <div className="flex-1 overflow-auto bg-slate-50 p-3 sm:p-6 dark:bg-slate-950">
           {loading && (
             <div className="flex h-64 flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
               <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
-              <span className="text-sm">Подготовка предпросмотра...</span>
+              <span className="text-sm">{t.preview.loading}</span>
             </div>
           )}
 
@@ -156,7 +160,7 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
                 className="mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
               >
                 <Download className="h-4 w-4" />
-                <span>Скачать оригинал</span>
+                <span>{t.preview.downloadOriginal}</span>
               </a>
             </div>
           )}
@@ -171,7 +175,7 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  <span>Открыть PDF в новой вкладке</span>
+                  <span>{t.preview.openPdfNewTab}</span>
                 </a>
               </div>
               <iframe
@@ -202,7 +206,7 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
                 />
               ) : (
                 <p className="text-center text-sm text-slate-500">
-                  Документ Word не содержит отображаемого текста.
+                  {t.preview.emptyDocx}
                 </p>
               )}
             </div>
@@ -214,7 +218,7 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
                 <div
                   className="flex flex-wrap gap-2"
                   role="tablist"
-                  aria-label="Листы книги Excel"
+                  aria-label={t.preview.excelTabsAria}
                 >
                   {preview.sheets.map((sheet, idx) => (
                     <button
@@ -240,7 +244,7 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
                 if (!sheet || sheet.rows.length === 0) {
                   return (
                     <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-                      Лист пустой.
+                      {t.preview.emptySheet}
                     </div>
                   );
                 }
@@ -285,8 +289,7 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
             <div className="space-y-2">
               {preview.truncated && (
                 <p className="text-xs text-amber-700 dark:text-amber-400">
-                  Показаны первые 200 КБ файла. Для просмотра целиком скачайте
-                  оригинал.
+                  {t.preview.textTruncatedHint}
                 </p>
               )}
               <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-white p-4 font-mono text-xs leading-relaxed text-slate-800 sm:text-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
@@ -301,7 +304,7 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
                 <FileQuestion className="h-7 w-7" aria-hidden="true" />
               </div>
               <h3 className="mt-4 text-base font-semibold">
-                Предпросмотр недоступен
+                {t.preview.unsupportedTitle}
               </h3>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                 {preview.reason}
@@ -312,7 +315,7 @@ export function FilePreviewModal({ file, onClose }: FilePreviewModalProps) {
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                <span>Скачать оригинал</span>
+                <span>{t.preview.downloadOriginal}</span>
               </a>
             </div>
           )}
