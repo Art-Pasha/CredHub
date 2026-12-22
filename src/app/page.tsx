@@ -17,6 +17,7 @@ import {
   List,
   Loader2,
   Pencil,
+  RotateCcw,
   Search,
   Star,
   Tag,
@@ -70,6 +71,7 @@ export default function HomePage() {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("ALL");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [expiringOnly, setExpiringOnly] = useState(false);
+  const [trashOnly, setTrashOnly] = useState(false);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [sortOption, setSortOption] = useState<FileSortOption>("newest");
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
@@ -100,7 +102,9 @@ export default function HomePage() {
   const [counts, setCounts] = useState<CategoryCounts>(INITIAL_COUNTS);
   const [favoritesCount, setFavoritesCount] = useState(0);
   const [expiringCount, setExpiringCount] = useState(0);
+  const [trashCount, setTrashCount] = useState(0);
   const [availableTags, setAvailableTags] = useState<string[]>([]);
+  const [emptyingTrash, setEmptyingTrash] = useState(false);
   const [loadingFiles, setLoadingFiles] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -154,6 +158,7 @@ export default function HomePage() {
     try {
       const url = buildFilesApiUrl(activeCategory, debouncedSearch, {
         favoritesOnly,
+        trashOnly,
         tag: activeTag,
         expiry: expiringOnly ? "expiring" : null,
         sort: sortOption,
@@ -180,6 +185,9 @@ export default function HomePage() {
       if (typeof data.expiringCount === "number") {
         setExpiringCount(data.expiringCount);
       }
+      if (typeof data.trashCount === "number") {
+        setTrashCount(data.trashCount);
+      }
       if (Array.isArray(data.availableTags)) {
         setAvailableTags(data.availableTags as string[]);
       }
@@ -199,6 +207,7 @@ export default function HomePage() {
     sortOption,
     t.dashboard.loadErrorFallback,
     t.dashboard.loadNetworkError,
+    trashOnly,
   ]);
 
   useEffect(() => {
@@ -230,7 +239,10 @@ export default function HomePage() {
     if (!fileToDelete) return;
     setDeleting(true);
     try {
-      const res = await fetch(`/api/files/${fileToDelete.id}`, {
+      const endpoint = trashOnly
+        ? `/api/files/${fileToDelete.id}`
+        : `/api/files/${fileToDelete.id}?soft=1`;
+      const res = await fetch(endpoint, {
         method: "DELETE",
       });
       if (res.status === 401) {
@@ -254,6 +266,34 @@ export default function HomePage() {
       setLoadError(t.dashboard.deleteNetworkError);
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleRestoreFile = async (file: PublicFile) => {
+    try {
+      const res = await fetch(`/api/files/${file.id}/restore`, {
+        method: "POST",
+      });
+      if (res.ok) {
+        await fetchFiles();
+      }
+    } catch {
+      setLoadError(t.dashboard.loadNetworkError);
+    }
+  };
+
+  const handleEmptyTrash = async () => {
+    if (!window.confirm(t.trash.emptyTrashConfirm)) return;
+    setEmptyingTrash(true);
+    try {
+      const res = await fetch("/api/files/trash", { method: "DELETE" });
+      if (res.ok) {
+        await fetchFiles();
+      }
+    } catch {
+      setLoadError(t.dashboard.deleteNetworkError);
+    } finally {
+      setEmptyingTrash(false);
     }
   };
 
@@ -304,10 +344,13 @@ export default function HomePage() {
         {/* Фільтр «Обране» */}
         <button
           type="button"
-          onClick={() => setFavoritesOnly((prev) => !prev)}
-          aria-pressed={favoritesOnly}
+          onClick={() => {
+            setTrashOnly(false);
+            setFavoritesOnly((prev) => !prev);
+          }}
+          aria-pressed={!trashOnly && favoritesOnly}
           className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors ${
-            favoritesOnly
+            !trashOnly && favoritesOnly
               ? "bg-amber-500 text-white shadow-sm"
               : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/80"
           }`}
@@ -315,7 +358,7 @@ export default function HomePage() {
           <span className="flex items-center gap-3 truncate">
             <Star
               className={`h-4 w-4 shrink-0 ${
-                favoritesOnly
+                !trashOnly && favoritesOnly
                   ? "fill-white text-white"
                   : "text-amber-500 dark:text-amber-400"
               }`}
@@ -325,7 +368,7 @@ export default function HomePage() {
           </span>
           <span
             className={`ml-2 inline-flex min-w-[1.5rem] items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${
-              favoritesOnly
+              !trashOnly && favoritesOnly
                 ? "bg-white/20 text-white"
                 : "bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
             }`}
@@ -337,10 +380,13 @@ export default function HomePage() {
         {/* Фільтр «Строк дії» */}
         <button
           type="button"
-          onClick={() => setExpiringOnly((prev) => !prev)}
-          aria-pressed={expiringOnly}
+          onClick={() => {
+            setTrashOnly(false);
+            setExpiringOnly((prev) => !prev);
+          }}
+          aria-pressed={!trashOnly && expiringOnly}
           className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors ${
-            expiringOnly
+            !trashOnly && expiringOnly
               ? "bg-rose-600 text-white shadow-sm"
               : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/80"
           }`}
@@ -348,7 +394,7 @@ export default function HomePage() {
           <span className="flex items-center gap-3 truncate">
             <Clock
               className={`h-4 w-4 shrink-0 ${
-                expiringOnly
+                !trashOnly && expiringOnly
                   ? "text-white"
                   : "text-rose-500 dark:text-rose-400"
               }`}
@@ -358,7 +404,7 @@ export default function HomePage() {
           </span>
           <span
             className={`ml-2 inline-flex min-w-[1.5rem] items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${
-              expiringOnly
+              !trashOnly && expiringOnly
                 ? "bg-white/20 text-white"
                 : expiringCount > 0
                   ? "bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300"
@@ -366,6 +412,39 @@ export default function HomePage() {
             }`}
           >
             {expiringCount}
+          </span>
+        </button>
+
+        {/* Розділ «Кошик» */}
+        <button
+          type="button"
+          onClick={() => setTrashOnly((prev) => !prev)}
+          aria-pressed={trashOnly}
+          className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+            trashOnly
+              ? "bg-slate-800 text-white shadow-sm dark:bg-slate-700"
+              : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/80"
+          }`}
+        >
+          <span className="flex items-center gap-3 truncate">
+            <Trash2
+              className={`h-4 w-4 shrink-0 ${
+                trashOnly
+                  ? "text-white"
+                  : "text-slate-500 dark:text-slate-400"
+              }`}
+              aria-hidden="true"
+            />
+            <span className="truncate">{t.trash.sidebarLabel}</span>
+          </span>
+          <span
+            className={`ml-2 inline-flex min-w-[1.5rem] items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+              trashOnly
+                ? "bg-white/20 text-white"
+                : "bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            }`}
+          >
+            {trashCount}
           </span>
         </button>
       </div>
@@ -421,7 +500,10 @@ export default function HomePage() {
   return (
     <DashboardShell
       activeCategory={activeCategory}
-      onSelectCategory={setActiveCategory}
+      onSelectCategory={(cat) => {
+        setTrashOnly(false);
+        setActiveCategory(cat);
+      }}
       user={user}
       onLogout={handleLogout}
       categoryCounts={counts}
@@ -431,52 +513,77 @@ export default function HomePage() {
         {/* Заголовок розділу та пошук */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                {t.dashboard.activeFilterPrefix}: {currentCategoryInfo.label} (
-                {counts[activeCategory] ?? 0})
-              </span>
-              {favoritesOnly && (
-                <button
-                  type="button"
-                  onClick={() => setFavoritesOnly(false)}
-                  className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300"
-                >
-                  <Star className="h-3 w-3 fill-current" />
-                  <span>{t.metadata.favoritesFilter}</span>
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-              {expiringOnly && (
-                <button
-                  type="button"
-                  onClick={() => setExpiringOnly(false)}
-                  className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
-                >
-                  <Clock className="h-3 w-3" />
-                  <span>{t.expiry.sidebarFilter}</span>
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-              {activeTag && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTag(null)}
-                  className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200"
-                >
-                  <span>
-                    {t.metadata.activeTagPrefix}: #{activeTag}
+            {trashOnly ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                  {t.trash.title} ({trashCount})
+                </h1>
+                {trashCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={emptyingTrash}
+                    onClick={() => void handleEmptyTrash()}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300"
+                  >
+                    {emptyingTrash ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{t.trash.emptyTrashButton}</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                    {t.dashboard.activeFilterPrefix}: {currentCategoryInfo.label} (
+                    {counts[activeCategory] ?? 0})
                   </span>
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </div>
+                  {favoritesOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setFavoritesOnly(false)}
+                      className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300"
+                    >
+                      <Star className="h-3 w-3 fill-current" />
+                      <span>{t.metadata.favoritesFilter}</span>
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                  {expiringOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setExpiringOnly(false)}
+                      className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
+                    >
+                      <Clock className="h-3 w-3" />
+                      <span>{t.expiry.sidebarFilter}</span>
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                  {activeTag && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTag(null)}
+                      className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      <span>
+                        {t.metadata.activeTagPrefix}: #{activeTag}
+                      </span>
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
 
-            <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              {t.dashboard.title}
-            </h1>
+                <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+                  {t.dashboard.title}
+                </h1>
+              </>
+            )}
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              {currentCategoryInfo.description}
+              {trashOnly ? t.trash.description : currentCategoryInfo.description}
             </p>
           </div>
 
@@ -563,8 +670,10 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Область завантаження */}
-        <FileUploadZone onUploadComplete={() => void fetchFiles()} />
+        {/* Область завантаження (лише для активних документів) */}
+        {!trashOnly && (
+          <FileUploadZone onUploadComplete={() => void fetchFiles()} />
+        )}
 
         {/* Помилка завантаження списку */}
         {loadError && (
@@ -589,15 +698,70 @@ export default function HomePage() {
                 <FileCheck2 className="h-6 w-6" aria-hidden="true" />
               </div>
               <h3 className="mt-3 text-base font-semibold">
-                {debouncedSearch.trim()
-                  ? `${t.dashboard.emptySearchTitlePrefix}${debouncedSearch.trim()}${t.dashboard.emptySearchTitleSuffix}`
-                  : `${t.dashboard.emptyCategoryPrefix}${currentCategoryInfo.label}${t.dashboard.emptyCategorySuffix}`}
+                {trashOnly
+                  ? t.trash.emptyTitle
+                  : debouncedSearch.trim()
+                    ? `${t.dashboard.emptySearchTitlePrefix}${debouncedSearch.trim()}${t.dashboard.emptySearchTitleSuffix}`
+                    : `${t.dashboard.emptyCategoryPrefix}${currentCategoryInfo.label}${t.dashboard.emptyCategorySuffix}`}
               </h3>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                {debouncedSearch.trim()
-                  ? t.dashboard.emptySearchHint
-                  : t.dashboard.emptyCategoryHint}
+                {trashOnly
+                  ? t.trash.emptyHint
+                  : debouncedSearch.trim()
+                    ? t.dashboard.emptySearchHint
+                    : t.dashboard.emptyCategoryHint}
               </p>
+            </div>
+          ) : trashOnly ? (
+            <div className="grid gap-3 sm:gap-4">
+              {files.map((file) => {
+                const Icon = renderFileIcon(file.category);
+                const meta = getCategoryBadgeMeta(file.category);
+                return (
+                  <article
+                    key={file.id}
+                    className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                      <span
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${meta.iconBgClass}`}
+                      >
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-sm font-semibold text-slate-900 sm:text-base dark:text-white">
+                          {file.originalName}
+                        </h3>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          {formatFileSizeLocalized(file.size, locale)}
+                          {file.deletedAt
+                            ? ` · ${t.trash.deletedPrefix} ${formatDateLocalized(file.deletedAt, locale)}`
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2 border-t border-slate-100 pt-3 sm:border-t-0 sm:pt-0 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => void handleRestoreFile(file)}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 sm:flex-initial"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t.trash.restoreButton}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFileToDelete(file)}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 sm:flex-initial dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t.trash.deleteForeverButton}</span>
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           ) : viewMode === "grid" ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -914,6 +1078,7 @@ export default function HomePage() {
       {/* Підтвердження видалення */}
       <DeleteConfirmModal
         file={fileToDelete}
+        mode={trashOnly ? "permanent" : "trash"}
         deleting={deleting}
         onCancel={() => setFileToDelete(null)}
         onConfirm={() => void handleConfirmDelete()}

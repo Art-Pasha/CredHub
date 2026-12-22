@@ -31,6 +31,7 @@ model FileRecord {
   tags         String    @default("")
   isFavorite   Boolean   @default(false)
   expiresAt    DateTime?
+  deletedAt    DateTime?
   userId       String
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt    DateTime  @default(now())
@@ -39,4 +40,5 @@ model FileRecord {
   @@index([userId, nameLower])
   @@index([userId, isFavorite])
   @@index([userId, expiresAt])
+  @@index([userId, deletedAt])
 }

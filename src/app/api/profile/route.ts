@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   }
 
   const files = await prisma.fileRecord.findMany({
-    where: { userId: user.id },
+    where: { userId: user.id, deletedAt: null },
     select: { category: true, size: true },
   });
 

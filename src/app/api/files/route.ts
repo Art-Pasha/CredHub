@@ -27,6 +27,7 @@ export async function GET(request: Request) {
   const category = normalizeCategoryFilter(url.searchParams.get("category"));
   const searchQuery = (url.searchParams.get("q") || "").trim().toLowerCase();
   const favoritesOnly = url.searchParams.get("favorites") === "1";
+  const trashOnly = url.searchParams.get("trash") === "1";
   const tagFilter = (url.searchParams.get("tag") || "").trim().toLowerCase();
   const expiryFilter = (url.searchParams.get("expiry") || "").trim().toLowerCase();
   const sort = normalizeSortOption(url.searchParams.get("sort"));
@@ -36,11 +37,13 @@ export async function GET(request: Request) {
     category?: string;
     nameLower?: { contains: string };
     isFavorite?: boolean;
+    deletedAt: null | { not: null };
   } = {
     userId: user.id,
+    deletedAt: trashOnly ? { not: null } : null,
   };
 
-  if (category !== "ALL") {
+  if (!trashOnly && category !== "ALL") {
     where.category = category;
   }
 
@@ -48,18 +51,26 @@ export async function GET(request: Request) {
     where.nameLower = { contains: searchQuery };
   }
 
-  if (favoritesOnly) {
+  if (!trashOnly && favoritesOnly) {
     where.isFavorite = true;
   }
 
   const [records, allUserMeta] = await Promise.all([
     prisma.fileRecord.findMany({
       where,
-      orderBy: [{ isFavorite: "desc" }, buildFileOrderBy(sort)],
+      orderBy: trashOnly
+        ? [{ deletedAt: "desc" }]
+        : [{ isFavorite: "desc" }, buildFileOrderBy(sort)],
     }),
     prisma.fileRecord.findMany({
       where: { userId: user.id },
-      select: { category: true, isFavorite: true, tags: true, expiresAt: true },
+      select: {
+        category: true,
+        isFavorite: true,
+        tags: true,
+        expiresAt: true,
+        deletedAt: true,
+      },
     }),
   ]);
 
@@ -72,9 +83,14 @@ export async function GET(request: Request) {
   };
   let favoritesCount = 0;
   let expiringCount = 0;
+  let trashCount = 0;
   const tagMap = new Map<string, string>();
 
   for (const row of allUserMeta) {
+    if (row.deletedAt) {
+      trashCount += 1;
+      continue;
+    }
     const key = normalizeCategoryFilter(row.category);
     if (key !== "ALL") {
       counts[key] += 1;
@@ -100,18 +116,18 @@ export async function GET(request: Request) {
   );
 
   let publicFiles = records.map(toPublicFile);
-  if (tagFilter.length > 0) {
+  if (!trashOnly && tagFilter.length > 0) {
     publicFiles = publicFiles.filter((file) =>
       file.tags.some((tag) => tag.toLowerCase() === tagFilter)
     );
   }
-  if (expiryFilter === "expiring") {
+  if (!trashOnly && expiryFilter === "expiring") {
     publicFiles = publicFiles.filter(
       (file) =>
         file.expirationStatus === "expired" ||
         file.expirationStatus === "expiring_soon"
     );
-  } else if (expiryFilter === "expired") {
+  } else if (!trashOnly && expiryFilter === "expired") {
     publicFiles = publicFiles.filter(
       (file) => file.expirationStatus === "expired"
     );
@@ -123,6 +139,7 @@ export async function GET(request: Request) {
       counts,
       favoritesCount,
       expiringCount,
+      trashCount,
       availableTags,
     },
     { status: 200 }

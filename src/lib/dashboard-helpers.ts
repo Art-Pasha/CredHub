@@ -18,6 +18,7 @@ export function validateUploadFile(file: {
 
 export interface FilesApiQueryOptions {
   favoritesOnly?: boolean;
+  trashOnly?: boolean;
   tag?: string | null;
   sort?: FileSortOption;
   expiry?: "expiring" | "expired" | null;
@@ -29,6 +30,14 @@ export function buildFilesApiUrl(
   options?: FilesApiQueryOptions
 ): string {
   const params = new URLSearchParams();
+  if (options?.trashOnly) {
+    params.set("trash", "1");
+    const trimmed = searchQuery.trim();
+    if (trimmed.length > 0) {
+      params.set("q", trimmed);
+    }
+    return `/api/files?${params.toString()}`;
+  }
   if (category !== "ALL") {
     params.set("category", category);
   }

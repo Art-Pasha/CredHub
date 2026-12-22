@@ -54,6 +54,7 @@ export interface PublicFile {
   expiresAt: string | null;
   expirationStatus: ExpirationStatus;
   daysUntilExpiry: number | null;
+  deletedAt: string | null;
   createdAt: string;
 }
 
@@ -228,6 +229,7 @@ export function toPublicFile(record: FileRecord): PublicFile {
     expiresAt: record.expiresAt ? record.expiresAt.toISOString() : null,
     expirationStatus: expiry.status,
     daysUntilExpiry: expiry.daysLeft,
+    deletedAt: record.deletedAt ? record.deletedAt.toISOString() : null,
     createdAt: record.createdAt.toISOString(),
   };
 }

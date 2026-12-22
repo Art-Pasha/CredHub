@@ -431,6 +431,22 @@ export interface Translations {
     daysSuffix: string;
     expiredBadge: string;
   };
+  trash: {
+    sidebarLabel: string;
+    title: string;
+    description: string;
+    emptyTitle: string;
+    emptyHint: string;
+    restoreButton: string;
+    deleteForeverButton: string;
+    emptyTrashButton: string;
+    emptyTrashConfirm: string;
+    moveToTrashTitle: string;
+    moveToTrashBodyBefore: string;
+    moveToTrashBodyAfter: string;
+    moveToTrashConfirm: string;
+    deletedPrefix: string;
+  };
 }
 
 const TRANSLATIONS: Record<Locale, Translations> = {
@@ -645,6 +661,22 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       daysSuffix: "дн.",
       expiredBadge: "Прострочений",
     },
+    trash: {
+      sidebarLabel: "Кошик",
+      title: "Кошик",
+      description: "Видалені документи. Ви можете відновити їх або видалити назавжди.",
+      emptyTitle: "Кошик порожній",
+      emptyHint: "Тут з'являться документи, які ви перемістите у кошик.",
+      restoreButton: "Відновити",
+      deleteForeverButton: "Назавжди",
+      emptyTrashButton: "Очистити кошик",
+      emptyTrashConfirm: "Видалити всі файли з кошика назавжди?",
+      moveToTrashTitle: "Перемістити у кошик?",
+      moveToTrashBodyBefore: "Файл ",
+      moveToTrashBodyAfter: " буде переміщено у кошик. Ви зможете відновити його пізніше.",
+      moveToTrashConfirm: "У кошик",
+      deletedPrefix: "Видалено",
+    },
   },
   ru: {
     appDescription:
@@ -857,6 +889,22 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       daysSuffix: "дн.",
       expiredBadge: "Просрочен",
     },
+    trash: {
+      sidebarLabel: "Корзина",
+      title: "Корзина",
+      description: "Удалённые документы. Вы можете восстановить их или удалить навсегда.",
+      emptyTitle: "Корзина пуста",
+      emptyHint: "Здесь появятся документы, которые вы переместите в корзину.",
+      restoreButton: "Восстановить",
+      deleteForeverButton: "Навсегда",
+      emptyTrashButton: "Очистить корзину",
+      emptyTrashConfirm: "Удалить все файлы из корзины навсегда?",
+      moveToTrashTitle: "Переместить в корзину?",
+      moveToTrashBodyBefore: "Файл ",
+      moveToTrashBodyAfter: " будет перемещён в корзину. Вы сможете восстановить его позже.",
+      moveToTrashConfirm: "В корзину",
+      deletedPrefix: "Удалён",
+    },
   },
   en: {
     appDescription:
@@ -1068,6 +1116,22 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       expiresInPrefix: "Expires in",
       daysSuffix: "d.",
       expiredBadge: "Expired",
+    },
+    trash: {
+      sidebarLabel: "Trash",
+      title: "Trash",
+      description: "Deleted documents. Restore them anytime or delete permanently.",
+      emptyTitle: "Trash is empty",
+      emptyHint: "Documents you move to Trash will appear here.",
+      restoreButton: "Restore",
+      deleteForeverButton: "Delete forever",
+      emptyTrashButton: "Empty trash",
+      emptyTrashConfirm: "Permanently delete all files in Trash?",
+      moveToTrashTitle: "Move to Trash?",
+      moveToTrashBodyBefore: "File ",
+      moveToTrashBodyAfter: " will be moved to Trash. You can restore it later.",
+      moveToTrashConfirm: "Move to Trash",
+      deletedPrefix: "Deleted",
     },
   },
 };

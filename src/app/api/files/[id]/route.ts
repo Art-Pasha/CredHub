@@ -191,6 +191,20 @@ export async function DELETE(request: Request, context: RouteContext) {
     );
   }
 
+  const url = new URL(request.url);
+  const soft = url.searchParams.get("soft") === "1";
+
+  if (soft) {
+    const updated = await prisma.fileRecord.update({
+      where: { id: record.id },
+      data: { deletedAt: new Date() },
+    });
+    return NextResponse.json(
+      { ok: true, id: updated.id, trashed: true, file: toPublicFile(updated) },
+      { status: 200 }
+    );
+  }
+
   await prisma.fileRecord.delete({ where: { id: record.id } });
 
   const storage = getStorageProvider();
