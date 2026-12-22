@@ -1,13 +1,51 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { FileCheck2, Search, UploadCloud } from "lucide-react";
-import { DashboardShell } from "@/components/DashboardShell";
+import { DashboardShell, ShellUserInfo } from "@/components/DashboardShell";
 import { CategoryFilter, SIDEBAR_CATEGORIES } from "@/lib/categories";
 
 export default function HomePage() {
+  const router = useRouter();
+  const [user, setUser] = useState<ShellUserInfo | null>(null);
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function loadSession() {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        if (res.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          if (active && data.user) {
+            setUser({
+              name: data.user.name,
+              email: data.user.email,
+              avatarUrl: data.user.avatarUrl,
+            });
+          }
+        }
+      } catch {
+        // Оставляем состояние до следующего запроса
+      }
+    }
+    loadSession();
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/login");
+    router.refresh();
+  };
 
   const currentCategoryInfo =
     SIDEBAR_CATEGORIES.find((item) => item.id === activeCategory) ??
@@ -17,6 +55,8 @@ export default function HomePage() {
     <DashboardShell
       activeCategory={activeCategory}
       onSelectCategory={setActiveCategory}
+      user={user}
+      onLogout={handleLogout}
       categoryCounts={{
         ALL: 0,
         PDF: 0,
@@ -56,7 +96,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Карточка зоны загрузки (каркас) */}
+        {/* Карточка зоны загрузки (каркас до T5/T7) */}
         <section
           aria-label="Область загрузки документов"
           className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-6 text-center transition-colors dark:border-slate-700 dark:bg-slate-900"
@@ -87,7 +127,7 @@ export default function HomePage() {
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {searchQuery.trim()
               ? `По запросу «${searchQuery.trim()}» ничего не найдено.`
-              : "После подключения авторизации и API загрузки здесь появятся ваши документы."}
+              : "После подключения API загрузки файлов здесь появятся ваши документы."}
           </p>
         </section>
       </div>
