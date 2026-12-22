@@ -7,6 +7,14 @@ import {
   toPublicUser,
   validateUserName,
 } from "@/lib/auth";
+import { normalizeCategoryFilter } from "@/lib/files";
+import type { FileCategory } from "@/lib/categories";
+
+export interface ProfileStorageStats {
+  totalFiles: number;
+  totalSize: number;
+  byCategory: Record<FileCategory, { count: number; size: number }>;
+}
 
 export async function GET(request: Request) {
   const user = await getAuthenticatedUserRecord(request);
@@ -17,7 +25,36 @@ export async function GET(request: Request) {
     );
   }
 
-  return NextResponse.json({ user: toPublicUser(user) }, { status: 200 });
+  const files = await prisma.fileRecord.findMany({
+    where: { userId: user.id },
+    select: { category: true, size: true },
+  });
+
+  const stats: ProfileStorageStats = {
+    totalFiles: 0,
+    totalSize: 0,
+    byCategory: {
+      PDF: { count: 0, size: 0 },
+      WORD: { count: 0, size: 0 },
+      EXCEL: { count: 0, size: 0 },
+      OTHER: { count: 0, size: 0 },
+    },
+  };
+
+  for (const file of files) {
+    const cat = normalizeCategoryFilter(file.category);
+    if (cat !== "ALL") {
+      stats.byCategory[cat].count += 1;
+      stats.byCategory[cat].size += file.size;
+      stats.totalFiles += 1;
+      stats.totalSize += file.size;
+    }
+  }
+
+  return NextResponse.json(
+    { user: toPublicUser(user), stats },
+    { status: 200 }
+  );
 }
 
 export async function PATCH(request: Request) {

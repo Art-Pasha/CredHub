@@ -50,6 +50,50 @@ export function serializeTags(tags: string[]): string {
 
 export type CategoryCounts = Record<CategoryFilter, number>;
 
+export type FileSortOption =
+  | "newest"
+  | "oldest"
+  | "name_asc"
+  | "name_desc"
+  | "size_desc"
+  | "size_asc";
+
+export function normalizeSortOption(
+  value: string | null | undefined
+): FileSortOption {
+  switch ((value || "").trim().toLowerCase()) {
+    case "oldest":
+      return "oldest";
+    case "name_asc":
+      return "name_asc";
+    case "name_desc":
+      return "name_desc";
+    case "size_desc":
+      return "size_desc";
+    case "size_asc":
+      return "size_asc";
+    default:
+      return "newest";
+  }
+}
+
+export function buildFileOrderBy(sort: FileSortOption) {
+  switch (sort) {
+    case "oldest":
+      return { createdAt: "asc" as const };
+    case "name_asc":
+      return { nameLower: "asc" as const };
+    case "name_desc":
+      return { nameLower: "desc" as const };
+    case "size_desc":
+      return { size: "desc" as const };
+    case "size_asc":
+      return { size: "asc" as const };
+    default:
+      return { createdAt: "desc" as const };
+  }
+}
+
 const WORD_MIME_TYPES = new Set([
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

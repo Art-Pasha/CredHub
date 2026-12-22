@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  ArrowUpDown,
   Download,
   Eye,
   FileCheck2,
@@ -11,6 +12,8 @@ import {
   FileText,
   FileType,
   Files,
+  LayoutGrid,
+  List,
   Loader2,
   Pencil,
   Search,
@@ -26,7 +29,7 @@ import { DeleteConfirmModal } from "@/components/DeleteConfirmModal";
 import { EditFileModal } from "@/components/EditFileModal";
 import { useI18n } from "@/components/I18nProvider";
 import { CategoryFilter, FileCategory } from "@/lib/categories";
-import type { CategoryCounts, PublicFile } from "@/lib/files";
+import type { CategoryCounts, FileSortOption, PublicFile } from "@/lib/files";
 import {
   buildFilesApiUrl,
   getCategoryBadgeMeta,
@@ -65,8 +68,30 @@ export default function HomePage() {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("ALL");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [sortOption, setSortOption] = useState<FileSortOption>("newest");
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("credhub-view-mode");
+      if (saved === "grid" || saved === "list") {
+        setViewMode(saved);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleChangeViewMode = (mode: "list" | "grid") => {
+    setViewMode(mode);
+    try {
+      window.localStorage.setItem("credhub-view-mode", mode);
+    } catch {
+      // ignore
+    }
+  };
 
   const [files, setFiles] = useState<PublicFile[]>([]);
   const [counts, setCounts] = useState<CategoryCounts>(INITIAL_COUNTS);
@@ -126,6 +151,7 @@ export default function HomePage() {
       const url = buildFilesApiUrl(activeCategory, debouncedSearch, {
         favoritesOnly,
         tag: activeTag,
+        sort: sortOption,
       });
       const res = await fetch(url, { cache: "no-store" });
       if (res.status === 401) {
@@ -161,6 +187,7 @@ export default function HomePage() {
     favoritesOnly,
     locale,
     router,
+    sortOption,
     t.dashboard.loadErrorFallback,
     t.dashboard.loadNetworkError,
   ]);
@@ -357,29 +384,86 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="relative w-full sm:w-80">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={t.dashboard.searchPlaceholder}
-              aria-label={t.dashboard.searchAria}
-              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
-            />
-            {searchInput && (
-              <button
-                type="button"
-                onClick={() => setSearchInput("")}
-                aria-label={t.dashboard.clearSearchAria}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <div className="relative w-full sm:w-72">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={t.dashboard.searchPlaceholder}
+                aria-label={t.dashboard.searchAria}
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={() => setSearchInput("")}
+                  aria-label={t.dashboard.clearSearchAria}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 sm:flex-initial">
+                <ArrowUpDown
+                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <select
+                  aria-label={t.viewAndStats.sortAria}
+                  value={sortOption}
+                  onChange={(e) =>
+                    setSortOption(e.target.value as FileSortOption)
+                  }
+                  className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-8 pr-7 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  <option value="newest">{t.viewAndStats.sortNewest}</option>
+                  <option value="oldest">{t.viewAndStats.sortOldest}</option>
+                  <option value="name_asc">{t.viewAndStats.sortNameAsc}</option>
+                  <option value="name_desc">{t.viewAndStats.sortNameDesc}</option>
+                  <option value="size_desc">{t.viewAndStats.sortSizeDesc}</option>
+                  <option value="size_asc">{t.viewAndStats.sortSizeAsc}</option>
+                </select>
+              </div>
+
+              <div className="inline-flex shrink-0 items-center rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
+                <button
+                  type="button"
+                  onClick={() => handleChangeViewMode("list")}
+                  aria-label={t.viewAndStats.viewListAria}
+                  aria-pressed={viewMode === "list"}
+                  title={t.viewAndStats.viewListAria}
+                  className={`rounded-lg p-1.5 transition-colors ${
+                    viewMode === "list"
+                      ? "bg-indigo-600 text-white"
+                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                  }`}
+                >
+                  <List className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleChangeViewMode("grid")}
+                  aria-label={t.viewAndStats.viewGridAria}
+                  aria-pressed={viewMode === "grid"}
+                  title={t.viewAndStats.viewGridAria}
+                  className={`rounded-lg p-1.5 transition-colors ${
+                    viewMode === "grid"
+                      ? "bg-indigo-600 text-white"
+                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                  }`}
+                >
+                  <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -418,6 +502,155 @@ export default function HomePage() {
                   ? t.dashboard.emptySearchHint
                   : t.dashboard.emptyCategoryHint}
               </p>
+            </div>
+          ) : viewMode === "grid" ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {files.map((file) => {
+                const Icon = renderFileIcon(file.category);
+                const meta = getCategoryBadgeMeta(file.category);
+                const localizedCategoryLabel =
+                  t.categories[file.category]?.label ?? meta.label;
+                const isImage = file.mimeType.startsWith("image/");
+
+                return (
+                  <article
+                    key={file.id}
+                    className={`flex flex-col overflow-hidden rounded-2xl border bg-white shadow-xs transition-colors hover:border-indigo-300 dark:bg-slate-900 dark:hover:border-indigo-700 ${
+                      file.isFavorite
+                        ? "border-amber-300/80 dark:border-amber-700/70"
+                        : "border-slate-200 dark:border-slate-800"
+                    }`}
+                  >
+                    {/* Мініатюра або банер категорії */}
+                    <div className="relative h-36 w-full bg-slate-100 dark:bg-slate-950">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewFile(file)}
+                        className="flex h-full w-full items-center justify-center overflow-hidden focus:outline-none"
+                      >
+                        {isImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={`/api/files/${file.id}/download?inline=1`}
+                            alt={file.originalName}
+                            className="h-full w-full object-cover transition-transform hover:scale-105"
+                          />
+                        ) : (
+                          <span
+                            className={`flex h-16 w-16 items-center justify-center rounded-2xl ${meta.iconBgClass}`}
+                          >
+                            <Icon className="h-8 w-8" aria-hidden="true" />
+                          </span>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleFavorite(file)}
+                        aria-label={
+                          file.isFavorite
+                            ? t.metadata.unpinAria
+                            : t.metadata.pinAria
+                        }
+                        className="absolute right-2.5 top-2.5 rounded-xl bg-white/90 p-1.5 text-slate-500 shadow-xs backdrop-blur hover:text-amber-500 dark:bg-slate-900/90"
+                      >
+                        <Star
+                          className={`h-4 w-4 ${
+                            file.isFavorite
+                              ? "fill-amber-400 text-amber-400"
+                              : ""
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      <span
+                        className={`absolute left-2.5 top-2.5 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${meta.badgeClass}`}
+                      >
+                        {localizedCategoryLabel}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewFile(file)}
+                          className="w-full text-left focus:outline-none"
+                        >
+                          <h3 className="truncate text-sm font-semibold text-slate-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400">
+                            {file.originalName}
+                          </h3>
+                        </button>
+
+                        {file.description && (
+                          <p className="mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-300">
+                            {file.description}
+                          </p>
+                        )}
+
+                        <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                          {formatFileSizeLocalized(file.size, locale)} ·{" "}
+                          {formatDateLocalized(file.createdAt, locale)}
+                        </p>
+
+                        {file.tags.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {file.tags.map((tag) => (
+                              <button
+                                key={tag}
+                                type="button"
+                                onClick={() => setActiveTag(tag)}
+                                className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-indigo-100 hover:text-indigo-700 dark:bg-slate-800 dark:text-slate-300"
+                              >
+                                #{tag}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex items-center gap-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewFile(file)}
+                          className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t.dashboard.previewButton}</span>
+                        </button>
+
+                        <a
+                          href={`/api/files/${file.id}/download`}
+                          download={file.originalName}
+                          title={t.dashboard.downloadButton}
+                          className="inline-flex items-center justify-center rounded-xl bg-indigo-600 p-2 text-white hover:bg-indigo-700"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+
+                        <button
+                          type="button"
+                          onClick={() => setEditingFile(file)}
+                          title={t.metadata.editButtonTitle}
+                          className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-500 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setFileToDelete(file)}
+                          title={t.dashboard.deleteTitle}
+                          className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <div className="grid gap-3 sm:gap-4">

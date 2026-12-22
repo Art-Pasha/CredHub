@@ -1,4 +1,5 @@
 import type { CategoryFilter, FileCategory } from "@/lib/categories";
+import type { FileSortOption } from "@/lib/files";
 
 export const CLIENT_MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 МБ по SPEC.md
 
@@ -18,6 +19,7 @@ export function validateUploadFile(file: {
 export interface FilesApiQueryOptions {
   favoritesOnly?: boolean;
   tag?: string | null;
+  sort?: FileSortOption;
 }
 
 export function buildFilesApiUrl(
@@ -39,6 +41,9 @@ export function buildFilesApiUrl(
   const trimmedTag = options?.tag?.trim() ?? "";
   if (trimmedTag.length > 0) {
     params.set("tag", trimmedTag);
+  }
+  if (options?.sort && options.sort !== "newest") {
+    params.set("sort", options.sort);
   }
   const query = params.toString();
   return query ? `/api/files?${query}` : "/api/files";

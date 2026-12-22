@@ -134,3 +134,33 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ user: toPublicUser(updated) }, { status: 200 });
 }
+
+export async function DELETE(request: Request) {
+  const user = await getAuthenticatedUserRecord(request);
+  if (!user) {
+    return NextResponse.json(
+      { error: "Требуется авторизация" },
+      { status: 401 }
+    );
+  }
+
+  const previousKey = user.avatarStorageKey;
+
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      avatarStorageKey: null,
+      avatarMimeType: null,
+    },
+  });
+
+  if (previousKey) {
+    try {
+      await getStorageProvider().delete(previousKey);
+    } catch {
+      // Файл мог быть уже удалён
+    }
+  }
+
+  return NextResponse.json({ user: toPublicUser(updated) }, { status: 200 });
+}

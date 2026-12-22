@@ -389,6 +389,25 @@ export interface Translations {
     saveNetworkError: string;
     activeTagPrefix: string;
   };
+  viewAndStats: {
+    sortAria: string;
+    sortNewest: string;
+    sortOldest: string;
+    sortNameAsc: string;
+    sortNameDesc: string;
+    sortSizeDesc: string;
+    sortSizeAsc: string;
+    viewListAria: string;
+    viewGridAria: string;
+    removeAvatar: string;
+    removingAvatar: string;
+    avatarRemoved: string;
+    avatarRemoveError: string;
+    storageHeading: string;
+    totalFilesLabel: string;
+    totalSizeLabel: string;
+    filesCountSuffix: string;
+  };
 }
 
 const TRANSLATIONS: Record<Locale, Translations> = {
@@ -574,6 +593,25 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       saveNetworkError: "Помилка з'єднання під час збереження.",
       activeTagPrefix: "Тег",
     },
+    viewAndStats: {
+      sortAria: "Сортування документів",
+      sortNewest: "Спочатку нові",
+      sortOldest: "Спочатку старі",
+      sortNameAsc: "Назва (А → Я)",
+      sortNameDesc: "Назва (Я → А)",
+      sortSizeDesc: "Спочатку великі",
+      sortSizeAsc: "Спочатку малі",
+      viewListAria: "Вигляд списком",
+      viewGridAria: "Вигляд плиткою",
+      removeAvatar: "Видалити аватар",
+      removingAvatar: "Видалення...",
+      avatarRemoved: "Аватар профілю видалено.",
+      avatarRemoveError: "Не вдалося видалити аватар.",
+      storageHeading: "Статистика сховища",
+      totalFilesLabel: "Усього файлів",
+      totalSizeLabel: "Зайнято місця",
+      filesCountSuffix: "шт.",
+    },
   },
   ru: {
     appDescription:
@@ -757,6 +795,25 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       saveNetworkError: "Ошибка соединения при сохранении.",
       activeTagPrefix: "Тег",
     },
+    viewAndStats: {
+      sortAria: "Сортировка документов",
+      sortNewest: "Сначала новые",
+      sortOldest: "Сначала старые",
+      sortNameAsc: "Название (А → Я)",
+      sortNameDesc: "Название (Я → А)",
+      sortSizeDesc: "Сначала большие",
+      sortSizeAsc: "Сначала маленькие",
+      viewListAria: "Вид списком",
+      viewGridAria: "Вид плиткой",
+      removeAvatar: "Удалить аватар",
+      removingAvatar: "Удаление...",
+      avatarRemoved: "Аватар профиля удалён.",
+      avatarRemoveError: "Не удалось удалить аватар.",
+      storageHeading: "Статистика хранилища",
+      totalFilesLabel: "Всего файлов",
+      totalSizeLabel: "Занято места",
+      filesCountSuffix: "шт.",
+    },
   },
   en: {
     appDescription:
@@ -939,6 +996,25 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       saveErrorFallback: "Failed to save document changes.",
       saveNetworkError: "Connection error while saving.",
       activeTagPrefix: "Tag",
+    },
+    viewAndStats: {
+      sortAria: "Sort documents",
+      sortNewest: "Newest first",
+      sortOldest: "Oldest first",
+      sortNameAsc: "Name (A → Z)",
+      sortNameDesc: "Name (Z → A)",
+      sortSizeDesc: "Largest first",
+      sortSizeAsc: "Smallest first",
+      viewListAria: "List view",
+      viewGridAria: "Grid view",
+      removeAvatar: "Remove avatar",
+      removingAvatar: "Removing...",
+      avatarRemoved: "Profile avatar removed.",
+      avatarRemoveError: "Failed to remove avatar.",
+      storageHeading: "Storage Overview",
+      totalFilesLabel: "Total files",
+      totalSizeLabel: "Space used",
+      filesCountSuffix: "files",
     },
   },
 };

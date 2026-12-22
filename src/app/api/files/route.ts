@@ -4,9 +4,11 @@ import { getAuthenticatedUserRecord } from "@/lib/auth";
 import { MAX_FILE_SIZE_BYTES, getStorageProvider } from "@/lib/storage";
 import {
   CategoryCounts,
+  buildFileOrderBy,
   detectFileCategory,
   inferMimeType,
   normalizeCategoryFilter,
+  normalizeSortOption,
   parseTags,
   toPublicFile,
 } from "@/lib/files";
@@ -25,6 +27,7 @@ export async function GET(request: Request) {
   const searchQuery = (url.searchParams.get("q") || "").trim().toLowerCase();
   const favoritesOnly = url.searchParams.get("favorites") === "1";
   const tagFilter = (url.searchParams.get("tag") || "").trim().toLowerCase();
+  const sort = normalizeSortOption(url.searchParams.get("sort"));
 
   const where: {
     userId: string;
@@ -50,7 +53,7 @@ export async function GET(request: Request) {
   const [records, allUserMeta] = await Promise.all([
     prisma.fileRecord.findMany({
       where,
-      orderBy: [{ isFavorite: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ isFavorite: "desc" }, buildFileOrderBy(sort)],
     }),
     prisma.fileRecord.findMany({
       where: { userId: user.id },

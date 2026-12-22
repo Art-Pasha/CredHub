@@ -7,14 +7,23 @@ import {
   ArrowLeft,
   Camera,
   CheckCircle2,
+  HardDrive,
   Loader2,
   Lock,
   Mail,
+  Trash2,
   User,
 } from "lucide-react";
 import { DashboardShell, ShellUserInfo } from "@/components/DashboardShell";
 import { useI18n } from "@/components/I18nProvider";
-import { translateApiError } from "@/lib/i18n";
+import { formatFileSizeLocalized, translateApiError } from "@/lib/i18n";
+import type { FileCategory } from "@/lib/categories";
+
+interface ProfileStorageStats {
+  totalFiles: number;
+  totalSize: number;
+  byCategory: Record<FileCategory, { count: number; size: number }>;
+}
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = [
@@ -30,6 +39,7 @@ export default function ProfilePage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [user, setUser] = useState<ShellUserInfo | null>(null);
+  const [stats, setStats] = useState<ProfileStorageStats | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Особисті дані
@@ -43,6 +53,7 @@ export default function ProfilePage() {
 
   // Аватарка
   const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarRemoving, setAvatarRemoving] = useState(false);
   const [avatarMessage, setAvatarMessage] = useState<{
     type: "success" | "error";
     text: string;
@@ -77,6 +88,9 @@ export default function ProfilePage() {
             });
             setName(data.user.name);
             setEmail(data.user.email);
+            if (data.stats) {
+              setStats(data.stats as ProfileStorageStats);
+            }
           }
         }
       } finally {
@@ -159,6 +173,42 @@ export default function ProfilePage() {
       });
     } finally {
       setAvatarUploading(false);
+    }
+  };
+
+  const handleAvatarDelete = async () => {
+    setAvatarMessage(null);
+    setAvatarRemoving(true);
+    try {
+      const res = await fetch("/api/profile/avatar", { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAvatarMessage({
+          type: "error",
+          text: translateApiError(
+            data.error,
+            locale,
+            t.viewAndStats.avatarRemoveError
+          ),
+        });
+        return;
+      }
+      setUser({
+        name: data.user.name,
+        email: data.user.email,
+        avatarUrl: data.user.avatarUrl,
+      });
+      setAvatarMessage({
+        type: "success",
+        text: t.viewAndStats.avatarRemoved,
+      });
+    } catch {
+      setAvatarMessage({
+        type: "error",
+        text: t.profile.avatarNetworkError,
+      });
+    } finally {
+      setAvatarRemoving(false);
     }
   };
 
@@ -305,6 +355,61 @@ export default function ProfilePage() {
           </div>
         ) : (
           <>
+            {/* Секція 0: Статистика сховища */}
+            {stats && (
+              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center gap-2">
+                  <HardDrive
+                    className="h-5 w-5 text-indigo-600 dark:text-indigo-400"
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-lg font-semibold">
+                    {t.viewAndStats.storageHeading}
+                  </h2>
+                </div>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {t.viewAndStats.totalFilesLabel}
+                    </p>
+                    <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+                      {stats.totalFiles}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {t.viewAndStats.totalSizeLabel}
+                    </p>
+                    <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+                      {formatFileSizeLocalized(stats.totalSize, locale)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {(["PDF", "WORD", "EXCEL", "OTHER"] as const).map((cat) => (
+                    <div
+                      key={cat}
+                      className="rounded-xl border border-slate-200/80 px-3 py-2.5 text-xs dark:border-slate-800"
+                    >
+                      <p className="font-semibold text-slate-800 dark:text-slate-200">
+                        {t.categories[cat].label}
+                      </p>
+                      <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                        {stats.byCategory[cat].count}{" "}
+                        {t.viewAndStats.filesCountSuffix} ·{" "}
+                        {formatFileSizeLocalized(
+                          stats.byCategory[cat].size,
+                          locale
+                        )}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* Секція 1: Аватар */}
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
               <h2 className="text-lg font-semibold">
@@ -332,23 +437,45 @@ export default function ProfilePage() {
                     onChange={handleAvatarChange}
                     className="hidden"
                   />
-                  <button
-                    type="button"
-                    disabled={avatarUploading}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-60"
-                  >
-                    {avatarUploading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Camera className="h-4 w-4" aria-hidden="true" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={avatarUploading || avatarRemoving}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-60"
+                    >
+                      {avatarUploading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Camera className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      <span>
+                        {avatarUploading
+                          ? t.profile.uploadingAvatar
+                          : t.profile.uploadAvatar}
+                      </span>
+                    </button>
+
+                    {user?.avatarUrl && (
+                      <button
+                        type="button"
+                        disabled={avatarUploading || avatarRemoving}
+                        onClick={() => void handleAvatarDelete()}
+                        className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60 dark:border-red-900/60 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/40"
+                      >
+                        {avatarRemoving ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>
+                          {avatarRemoving
+                            ? t.viewAndStats.removingAvatar
+                            : t.viewAndStats.removeAvatar}
+                        </span>
+                      </button>
                     )}
-                    <span>
-                      {avatarUploading
-                        ? t.profile.uploadingAvatar
-                        : t.profile.uploadAvatar}
-                    </span>
-                  </button>
+                  </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {t.profile.avatarHint}
                   </p>
