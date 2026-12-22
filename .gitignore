@@ -1,0 +1,26 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# build & typescript
+*.tsbuildinfo
+
+# env files
+.env
+.env*.local
+!.env.example
+
+# local database (SQLite)
+prisma/*.db
+prisma/*.db-journal
+
+# local uploaded files storage
+/storage/
+/tmp-test-storage/
+
+# test coverage
+/coverage

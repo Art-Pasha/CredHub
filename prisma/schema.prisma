@@ -1,0 +1,36 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String       @id @default(cuid())
+  name             String
+  email            String       @unique
+  passwordHash     String
+  avatarStorageKey String?
+  avatarMimeType   String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  files            FileRecord[]
+}
+
+model FileRecord {
+  id           String   @id @default(cuid())
+  originalName String
+  nameLower    String
+  storageKey   String   @unique
+  category     String
+  mimeType     String
+  size         Int
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@index([userId, category])
+  @@index([userId, nameLower])
+}
