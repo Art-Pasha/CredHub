@@ -105,9 +105,11 @@ export async function buildFilePreview(input: {
   originalName: string;
   mimeType: string;
   buffer?: Buffer;
+  inlineUrlOverride?: string;
 }): Promise<FilePreviewPayload> {
   const strategy = detectPreviewStrategy(input.originalName, input.mimeType);
-  const inlineUrl = `/api/files/${input.id}/download?inline=1`;
+  const inlineUrl =
+    input.inlineUrlOverride ?? `/api/files/${input.id}/download?inline=1`;
 
   if (strategy === "pdf") {
     return { kind: "pdf", inlineUrl };

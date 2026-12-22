@@ -20,6 +20,7 @@ import {
   Pencil,
   RotateCcw,
   Search,
+  Share2,
   Star,
   Tag,
   Trash2,
@@ -30,6 +31,7 @@ import { FileUploadZone } from "@/components/FileUploadZone";
 import { FilePreviewModal } from "@/components/FilePreviewModal";
 import { DeleteConfirmModal } from "@/components/DeleteConfirmModal";
 import { EditFileModal } from "@/components/EditFileModal";
+import { ShareFileModal } from "@/components/ShareFileModal";
 import { useI18n } from "@/components/I18nProvider";
 import { CategoryFilter, FileCategory } from "@/lib/categories";
 import type { CategoryCounts, FileSortOption, PublicFile } from "@/lib/files";
@@ -111,6 +113,7 @@ export default function HomePage() {
 
   const [previewFile, setPreviewFile] = useState<PublicFile | null>(null);
   const [editingFile, setEditingFile] = useState<PublicFile | null>(null);
+  const [sharingFile, setSharingFile] = useState<PublicFile | null>(null);
   const [fileToDelete, setFileToDelete] = useState<PublicFile | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -1036,6 +1039,15 @@ export default function HomePage() {
 
                         <button
                           type="button"
+                          onClick={() => setSharingFile(file)}
+                          title={t.share.buttonTitle}
+                          className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-500 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                        >
+                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() => setEditingFile(file)}
                           title={t.metadata.editButtonTitle}
                           className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-500 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
@@ -1184,6 +1196,16 @@ export default function HomePage() {
 
                       <button
                         type="button"
+                        onClick={() => setSharingFile(file)}
+                        aria-label={`${t.share.buttonTitle} ${file.originalName}`}
+                        title={t.share.buttonTitle}
+                        className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:border-indigo-900/60 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"
+                      >
+                        <Share2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => setEditingFile(file)}
                         aria-label={`${t.metadata.editButtonAriaPrefix} ${file.originalName}`}
                         title={t.metadata.editButtonTitle}
@@ -1221,6 +1243,12 @@ export default function HomePage() {
         file={editingFile}
         onClose={() => setEditingFile(null)}
         onSaved={() => void fetchFiles()}
+      />
+
+      {/* Модальне вікно тимчасових посилань */}
+      <ShareFileModal
+        file={sharingFile}
+        onClose={() => setSharingFile(null)}
       />
 
       {/* Підтвердження видалення */}

@@ -457,6 +457,29 @@ export interface Translations {
     selectFileAriaPrefix: string;
     zipError: string;
   };
+  share: {
+    buttonTitle: string;
+    modalTitle: string;
+    modalSubtitle: string;
+    durationLabel: string;
+    duration24h: string;
+    duration3d: string;
+    duration7d: string;
+    duration30d: string;
+    createButton: string;
+    creatingButton: string;
+    activeLinksHeading: string;
+    noLinks: string;
+    expiresPrefix: string;
+    copyButton: string;
+    copiedButton: string;
+    revokeButton: string;
+    publicBadge: string;
+    publicExpiredTitle: string;
+    publicExpiredHint: string;
+    publicBackHome: string;
+    compressedImageNotice: string;
+  };
 }
 
 const TRANSLATIONS: Record<Locale, Translations> = {
@@ -697,6 +720,29 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       selectFileAriaPrefix: "Обрати файл",
       zipError: "Не вдалося сформувати ZIP-архів.",
     },
+    share: {
+      buttonTitle: "Поділитися",
+      modalTitle: "Тимчасове посилання на документ",
+      modalSubtitle: "Отримувач зможе переглянути та завантажити цей файл без входу в акаунт.",
+      durationLabel: "Термін дії посилання",
+      duration24h: "24 години",
+      duration3d: "3 дні",
+      duration7d: "7 днів",
+      duration30d: "30 днів",
+      createButton: "Створити посилання",
+      creatingButton: "Створення...",
+      activeLinksHeading: "Активні посилання",
+      noLinks: "Активних посилань поки немає.",
+      expiresPrefix: "Діє до",
+      copyButton: "Копіювати",
+      copiedButton: "Скопійовано",
+      revokeButton: "Відкликати",
+      publicBadge: "Публічний доступ лише для читання",
+      publicExpiredTitle: "Посилання недійсне або термін його дії минув",
+      publicExpiredHint: "Власник документа міг відкликати доступ або строк посилання завершився.",
+      publicBackHome: "На головну CredHub",
+      compressedImageNotice: "Великі зображення автоматично стиснуто до ліміту 5 МБ.",
+    },
   },
   ru: {
     appDescription:
@@ -935,6 +981,29 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       selectFileAriaPrefix: "Выбрать файл",
       zipError: "Не удалось сформировать ZIP-архив.",
     },
+    share: {
+      buttonTitle: "Поделиться",
+      modalTitle: "Временная ссылка на документ",
+      modalSubtitle: "Получатель сможет просмотреть и скачать этот файл без входа в аккаунт.",
+      durationLabel: "Срок действия ссылки",
+      duration24h: "24 часа",
+      duration3d: "3 дня",
+      duration7d: "7 дней",
+      duration30d: "30 дней",
+      createButton: "Создать ссылку",
+      creatingButton: "Создание...",
+      activeLinksHeading: "Активные ссылки",
+      noLinks: "Активных ссылок пока нет.",
+      expiresPrefix: "Действует до",
+      copyButton: "Копировать",
+      copiedButton: "Скопировано",
+      revokeButton: "Отозвать",
+      publicBadge: "Публичный доступ только для чтения",
+      publicExpiredTitle: "Ссылка недействительна или срок её действия истёк",
+      publicExpiredHint: "Владелец документа мог отозвать доступ или время действия ссылки закончилось.",
+      publicBackHome: "На главную CredHub",
+      compressedImageNotice: "Крупные изображения автоматически сжаты до лимита 5 МБ.",
+    },
   },
   en: {
     appDescription:
@@ -1172,6 +1241,29 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       clearSelection: "Clear",
       selectFileAriaPrefix: "Select file",
       zipError: "Failed to build ZIP archive.",
+    },
+    share: {
+      buttonTitle: "Share",
+      modalTitle: "Temporary Share Link",
+      modalSubtitle: "Anyone with this link can view and download this document without signing in.",
+      durationLabel: "Link expiration",
+      duration24h: "24 hours",
+      duration3d: "3 days",
+      duration7d: "7 days",
+      duration30d: "30 days",
+      createButton: "Create link",
+      creatingButton: "Creating...",
+      activeLinksHeading: "Active links",
+      noLinks: "No active share links yet.",
+      expiresPrefix: "Expires",
+      copyButton: "Copy",
+      copiedButton: "Copied",
+      revokeButton: "Revoke",
+      publicBadge: "Read-only public link",
+      publicExpiredTitle: "This link is invalid or has expired",
+      publicExpiredHint: "The document owner may have revoked access or the link expired.",
+      publicBackHome: "Go to CredHub",
+      compressedImageNotice: "Large images were automatically compressed to fit the 5 MB limit.",
     },
   },
 };

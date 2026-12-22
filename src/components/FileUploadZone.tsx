@@ -8,6 +8,11 @@ import {
   translateApiError,
   validateUploadFileLocalized,
 } from "@/lib/i18n";
+import { CLIENT_MAX_FILE_SIZE_BYTES } from "@/lib/dashboard-helpers";
+import {
+  compressImageFileToLimit,
+  isCompressibleImageFile,
+} from "@/lib/image-compression";
 
 export interface FileUploadZoneProps {
   onUploadComplete: () => void;
@@ -87,19 +92,41 @@ export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
     setUploading(true);
 
     let uploadedCount = 0;
+    let compressedAny = false;
     const errors: string[] = [];
 
-    for (const file of files) {
-      const clientError = validateUploadFileLocalized(file, locale);
+    for (const rawFile of files) {
+      let fileToUpload = rawFile;
+
+      // Автоматичне стиснення зображень > 5 МБ у браузері перед завантаженням
+      if (
+        rawFile.size > CLIENT_MAX_FILE_SIZE_BYTES &&
+        isCompressibleImageFile(rawFile)
+      ) {
+        try {
+          const result = await compressImageFileToLimit(
+            rawFile,
+            CLIENT_MAX_FILE_SIZE_BYTES
+          );
+          if (result.compressed) {
+            fileToUpload = result.file;
+            compressedAny = true;
+          }
+        } catch {
+          // Якщо стиснення не вдалося — спрацює стандартна перевірка 5 МБ нижче
+        }
+      }
+
+      const clientError = validateUploadFileLocalized(fileToUpload, locale);
       if (clientError) {
         errors.push(clientError);
         continue;
       }
 
-      setCurrentFileName(file.name);
+      setCurrentFileName(fileToUpload.name);
       setProgress(0);
       const result = await uploadSingleFileWithProgress(
-        file,
+        fileToUpload,
         locale,
         t.dashboard.uploadNetworkError,
         t.dashboard.uploadUnexpectedResponse,
@@ -108,7 +135,7 @@ export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
       if (result.ok) {
         uploadedCount += 1;
       } else if (result.error) {
-        errors.push(`${file.name}: ${result.error}`);
+        errors.push(`${fileToUpload.name}: ${result.error}`);
       }
     }
 
@@ -126,12 +153,15 @@ export function FileUploadZone({ onUploadComplete }: FileUploadZoneProps) {
         text: errors.join(" "),
       });
     } else if (uploadedCount > 0) {
+      const baseText =
+        uploadedCount === 1
+          ? t.dashboard.uploadSingleSuccess
+          : `${t.dashboard.uploadMultiSuccessPrefix}: ${uploadedCount}.`;
       setStatusMessage({
         type: "success",
-        text:
-          uploadedCount === 1
-            ? t.dashboard.uploadSingleSuccess
-            : `${t.dashboard.uploadMultiSuccessPrefix}: ${uploadedCount}.`,
+        text: compressedAny
+          ? `${baseText} ${t.share.compressedImageNotice}`
+          : baseText,
       });
     }
   };

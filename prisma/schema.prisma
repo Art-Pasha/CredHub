@@ -33,12 +33,25 @@ model FileRecord {
   expiresAt    DateTime?
   deletedAt    DateTime?
   userId       String
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt    DateTime  @default(now())
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareLinks   ShareLink[]
+  createdAt    DateTime    @default(now())
 
   @@index([userId, category])
   @@index([userId, nameLower])
   @@index([userId, isFavorite])
   @@index([userId, expiresAt])
   @@index([userId, deletedAt])
+}
+
+model ShareLink {
+  id        String     @id @default(cuid())
+  token     String     @unique
+  fileId    String
+  file      FileRecord @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime   @default(now())
+
+  @@index([fileId])
 }
