@@ -586,7 +586,7 @@ export default function HomePage() {
     >
       <div className="space-y-6">
         {/* Заголовок розділу та пошук */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div>
             {trashOnly ? (
               <div className="flex flex-wrap items-center gap-3">
@@ -662,8 +662,8 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-            <div className="relative w-full sm:w-72">
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center xl:w-auto">
+            <div className="relative min-w-0 flex-1 xl:w-72 xl:flex-initial">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                 aria-hidden="true"
@@ -688,7 +688,7 @@ export default function HomePage() {
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <div className="relative flex-1 sm:flex-initial">
                 <ArrowUpDown
                   className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
@@ -700,7 +700,7 @@ export default function HomePage() {
                   onChange={(e) =>
                     setSortOption(e.target.value as FileSortOption)
                   }
-                  className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-8 pr-7 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  className="w-full appearance-none whitespace-nowrap rounded-xl border border-slate-200 bg-white py-2.5 pl-8 pr-7 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 >
                   <option value="newest">{t.viewAndStats.sortNewest}</option>
                   <option value="oldest">{t.viewAndStats.sortOldest}</option>
@@ -899,7 +899,7 @@ export default function HomePage() {
               })}
             </div>
           ) : viewMode === "grid" ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {files.map((file) => {
                 const Icon = renderFileIcon(file.category);
                 const meta = getCategoryBadgeMeta(file.category);
@@ -1018,13 +1018,13 @@ export default function HomePage() {
                         )}
                       </div>
 
-                      <div className="mt-4 flex items-center gap-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
                         <button
                           type="button"
                           onClick={() => setPreviewFile(file)}
-                          className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          className="inline-flex h-9 min-w-[100px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                         >
-                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Eye className="h-4 w-4" aria-hidden="true" />
                           <span>{t.dashboard.previewButton}</span>
                         </button>
 
@@ -1032,36 +1032,36 @@ export default function HomePage() {
                           href={`/api/files/${file.id}/download`}
                           download={file.originalName}
                           title={t.dashboard.downloadButton}
-                          className="inline-flex items-center justify-center rounded-xl bg-indigo-600 p-2 text-white hover:bg-indigo-700"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white hover:bg-indigo-700"
                         >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Download className="h-4 w-4" aria-hidden="true" />
                         </a>
 
                         <button
                           type="button"
                           onClick={() => setSharingFile(file)}
                           title={t.share.buttonTitle}
-                          className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-500 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
                         >
-                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Share2 className="h-4 w-4" aria-hidden="true" />
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setEditingFile(file)}
                           title={t.metadata.editButtonTitle}
-                          className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-500 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
                         >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setFileToDelete(file)}
                           title={t.dashboard.deleteTitle}
-                          className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -1080,7 +1080,7 @@ export default function HomePage() {
                 return (
                   <article
                     key={file.id}
-                    className={`flex flex-col justify-between gap-4 rounded-2xl border bg-white p-4 shadow-xs transition-colors hover:border-indigo-300 sm:flex-row sm:items-center dark:bg-slate-900 dark:hover:border-indigo-700 ${
+                    className={`flex flex-col justify-between gap-4 rounded-2xl border bg-white p-4 shadow-xs transition-colors hover:border-indigo-300 lg:flex-row lg:items-center dark:bg-slate-900 dark:hover:border-indigo-700 ${
                       file.isFavorite
                         ? "border-amber-300/80 dark:border-amber-700/70"
                         : "border-slate-200 dark:border-slate-800"
@@ -1175,11 +1175,11 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-100 pt-3 sm:border-t-0 sm:pt-0 dark:border-slate-800">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-100 pt-3 lg:border-t-0 lg:pt-0 dark:border-slate-800">
                       <button
                         type="button"
                         onClick={() => setPreviewFile(file)}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 sm:flex-initial dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 lg:flex-initial dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                       >
                         <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t.dashboard.previewButton}</span>
@@ -1188,7 +1188,7 @@ export default function HomePage() {
                       <a
                         href={`/api/files/${file.id}/download`}
                         download={file.originalName}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 sm:flex-initial"
+                        className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 lg:flex-initial"
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t.dashboard.downloadButton}</span>
@@ -1199,7 +1199,7 @@ export default function HomePage() {
                         onClick={() => setSharingFile(file)}
                         aria-label={`${t.share.buttonTitle} ${file.originalName}`}
                         title={t.share.buttonTitle}
-                        className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:border-indigo-900/60 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:border-indigo-900/60 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"
                       >
                         <Share2 className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -1209,7 +1209,7 @@ export default function HomePage() {
                         onClick={() => setEditingFile(file)}
                         aria-label={`${t.metadata.editButtonAriaPrefix} ${file.originalName}`}
                         title={t.metadata.editButtonTitle}
-                        className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:border-indigo-900/60 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:border-indigo-900/60 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"
                       >
                         <Pencil className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -1219,7 +1219,7 @@ export default function HomePage() {
                         onClick={() => setFileToDelete(file)}
                         aria-label={`${t.dashboard.deleteButtonAriaPrefix} ${file.originalName}`}
                         title={t.dashboard.deleteTitle}
-                        className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>

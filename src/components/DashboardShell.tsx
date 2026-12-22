@@ -151,19 +151,19 @@ export function DashboardShell({
       {/* Верхня шапка на всю ширину екрана */}
       <header className="sticky top-0 z-30 w-full border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <div className="flex h-16 w-full items-center justify-between gap-2 px-3 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            {/* Мобільна кнопка меню */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {/* Мобільна та планшетна (< 1024px) кнопка меню */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label={t.shell.openMobileMenuAria}
               aria-expanded={mobileMenuOpen}
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:hidden dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 lg:hidden dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
 
-            {/* Десктопна кнопка згортання/розгортання лівої панелі */}
+            {/* Десктопна (≥ 1024px) кнопка згортання/розгортання лівої панелі */}
             <button
               type="button"
               onClick={() => setDesktopSidebarOpen((prev) => !prev)}
@@ -178,7 +178,7 @@ export function DashboardShell({
                   ? t.shell.collapseSidebarAria
                   : t.shell.expandSidebarAria
               }
-              className="hidden items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:inline-flex dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 lg:inline-flex dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               {desktopSidebarOpen ? (
                 <PanelLeftClose className="h-5 w-5" aria-hidden="true" />
@@ -189,12 +189,12 @@ export function DashboardShell({
 
             <Link
               href="/"
-              className="flex min-w-0 items-center gap-2.5 font-bold tracking-tight text-slate-900 dark:text-white"
+              className="flex shrink-0 items-center gap-2 font-bold tracking-tight text-slate-900 dark:text-white"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
                 <ShieldCheck className="h-5 w-5" aria-hidden="true" />
               </span>
-              <span className="truncate text-lg">CredHub</span>
+              <span className="hidden text-lg min-[400px]:inline">CredHub</span>
             </Link>
           </div>
 
@@ -207,7 +207,7 @@ export function DashboardShell({
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <Link
                   href="/profile"
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-100 sm:px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-100 sm:px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   {user.avatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -230,7 +230,7 @@ export function DashboardShell({
                     onClick={onLogout}
                     aria-label={t.shell.logoutAria}
                     title={t.shell.logout}
-                    className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-sm transition-colors hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                   >
                     <LogOut className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -239,7 +239,7 @@ export function DashboardShell({
             ) : (
               <Link
                 href="/profile"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-100 sm:px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-100 sm:px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <User className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
                 <span className="hidden sm:inline">{t.shell.profile}</span>
@@ -249,10 +249,10 @@ export function DashboardShell({
         </div>
       </header>
 
-      {/* Мобільне висувне меню */}
+      {/* Висувне меню для мобільних і планшетів (< 1024px) */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 flex md:hidden"
+          className="fixed inset-0 z-50 flex lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label={t.shell.categoriesNavAria}
@@ -281,10 +281,10 @@ export function DashboardShell({
         </div>
       )}
 
-      {/* Основна сітка: ліва панель притиснута до лівого краю екрана */}
+      {/* Основна сітка: ліва панель притиснута до лівого краю екрана на десктопі (≥ 1024px) */}
       <div className="flex w-full flex-1">
         {desktopSidebarOpen && (
-          <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white md:block dark:border-slate-800 dark:bg-slate-900">
+          <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:block dark:border-slate-800 dark:bg-slate-900">
             <div className="sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
               {renderSidebarContent()}
             </div>
