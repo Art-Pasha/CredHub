@@ -96,20 +96,30 @@
 - `src/components/**` — `DashboardShell`, `ThemeProvider`, `ThemeToggle`, `FileUploadZone`, `FilePreviewModal`, `DeleteConfirmModal`
 - `tests/**` — автотесты Vitest (`storage`, `layout-theme`, `auth`, `profile`, `files`, `preview`, `dashboard-helpers`, `server-e2e`)
 
-## Заметки по будущему переносу на Vercel
+## Деплой на Vercel + Supabase (готово к подключению)
 
-Проект изначально спроектирован так, чтобы перенос в облако требовал минимальных изменений:
+Проект полностью подготовлен к хостингу на **Vercel** с базой данных **Supabase PostgreSQL** и файловым хранилищем **Supabase Storage** (локальная разработка и автотесты при этом продолжают работать на SQLite без изменений):
 
-1. **База данных (SQLite → PostgreSQL):**
-   - В `prisma/schema.prisma` замените `provider = "sqlite"` на `provider = "postgresql"`.
-   - Подключите PostgreSQL (например, Vercel Postgres / Neon / Supabase) и задайте `DATABASE_URL` в Environment Variables проекта Vercel.
-   - Примените миграции командой `npx prisma migrate deploy` (поле `nameLower` в `FileRecord` одинаково корректно работает в SQLite и PostgreSQL).
+1. **Настройте проект в Supabase:**
+   - Создайте проект в [Supabase](https://supabase.com/).
+   - В разделе **Storage** создайте **приватный** бакет `credhub-files` (`Public bucket` — **ВЫКЛ**).
+   - Скопируйте строки подключения в **Connect**:
+     - **Transaction pooler (порт 6543)** → для `DATABASE_URL` (добавьте `?pgbouncer=true&connection_limit=1`).
+     - **Direct connection (порт 5432)** → для `DIRECT_URL`.
+   - В **Project Settings → API** возьмите `Project URL` (`SUPABASE_URL`) и `service_role` key (`SUPABASE_SERVICE_ROLE_KEY`).
 
-2. **Хранилище файлов (`StorageProvider` → Vercel Blob / Supabase Storage):**
-   - Все маршруты файлов и аватарок работают только через интерфейс `StorageProvider` из `src/lib/storage.ts` (`save`, `read`, `delete`, `exists`).
-   - Для деплоя на Vercel добавьте реализацию облачного провайдера (например, на базе `@vercel/blob` или Supabase Storage) и переключите фабрику `getStorageProvider()` по переменной окружения.
-   - **Важно про лимит тела запроса Vercel:** у Vercel Serverless Functions действует лимит ~4.5 МБ на тело HTTP-запроса. Чтобы сохранить поддержку загрузки файлов ровно до **5 МБ** на Vercel, при переходе на Vercel Blob рекомендуется подключить прямую клиентскую загрузку (`@vercel/blob/client` с серверным токеном).
+2. **Подключите репозиторий в Vercel и задайте Environment Variables:**
+   - Импортируйте GitHub-репозиторий `CredHub` в Vercel (файл `vercel.json` автоматически запустит `npm run vercel-build`, который сгенерирует PostgreSQL Prisma Client из `prisma/schema.postgresql.prisma`, создаст таблицы в Supabase и соберёт Next.js).
+   - Добавьте переменные окружения в **Vercel → Settings → Environment Variables** (НИКОГДА не коммитьте их в Git и не используйте `NEXT_PUBLIC_` для секретов):
+     - `DATABASE_URL`
+     - `DIRECT_URL`
+     - `SUPABASE_URL`
+     - `SUPABASE_SERVICE_ROLE_KEY`
+     - `SUPABASE_STORAGE_BUCKET` = `credhub-files`
+     - `SESSION_SECRET` — случайная строка минимум 32 символа (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`).
 
-3. **Переменные окружения и безопасность:**
-   - Задайте надёжный случайный `SESSION_SECRET` (не менее 32 символов) в настройках Vercel.
-   - В продакшене (`NODE_ENV=production`) cookie `credhub_session` автоматически выставляется с флагом `Secure`.
+3. **Включите RLS в Supabase после первого деплоя:**
+   - Откройте **Supabase → SQL Editor** и выполните скрипт из `prisma/supabase-rls.sql`. Это полностью закроет публичный PostgREST-доступ (`anon`) к таблицам `User`, `FileRecord` и `ShareLink`.
+
+4. **Прямая загрузка файлов до 5 МБ (обход лимита Vercel 4.5 МБ):**
+   - При наличии `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY` фабрика `getStorageProvider()` автоматически включает `SupabaseStorageProvider`, а форма загрузки использует подписанный URL (`/api/files/upload-url` → `PUT` напрямую в Supabase Storage → `/api/files/confirm-upload`), сохраняя полную поддержку лимита **5 МБ**.

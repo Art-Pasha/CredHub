@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getStorageProvider } from "@/lib/storage";
-import { buildContentDisposition } from "@/lib/files";
+import { buildContentDisposition, isSafeInlineMimeType } from "@/lib/files";
 
 interface RouteContext {
   params: Promise<{ token: string }>;
@@ -33,23 +33,31 @@ export async function GET(request: Request, context: RouteContext) {
   }
 
   const url = new URL(request.url);
-  const inline = url.searchParams.get("inline") === "1";
+  const requestedInline = url.searchParams.get("inline") === "1";
+  const allowInline =
+    requestedInline && isSafeInlineMimeType(link.file.mimeType);
 
   try {
     const buffer = await getStorageProvider().read(link.file.storageKey);
 
+    const headers: Record<string, string> = {
+      "Content-Type": link.file.mimeType || "application/octet-stream",
+      "Content-Length": String(buffer.byteLength),
+      "Content-Disposition": buildContentDisposition(
+        link.file.originalName,
+        allowInline ? "inline" : "attachment"
+      ),
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    };
+
+    if (allowInline) {
+      headers["Content-Security-Policy"] = "default-src 'none'; sandbox";
+    }
+
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
-      headers: {
-        "Content-Type": link.file.mimeType || "application/octet-stream",
-        "Content-Length": String(buffer.byteLength),
-        "Content-Disposition": buildContentDisposition(
-          link.file.originalName,
-          inline ? "inline" : "attachment"
-        ),
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
+      headers,
     });
   } catch {
     return NextResponse.json(

@@ -234,6 +234,22 @@ export function toPublicFile(record: FileRecord): PublicFile {
   };
 }
 
+const SAFE_INLINE_MIME_TYPES = new Set([
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+  "image/bmp",
+  "image/avif",
+]);
+
+export function isSafeInlineMimeType(mimeType: string | null | undefined): boolean {
+  const normalized = (mimeType || "").split(";")[0].trim().toLowerCase();
+  return SAFE_INLINE_MIME_TYPES.has(normalized);
+}
+
 export function buildContentDisposition(
   fileName: string,
   mode: "attachment" | "inline" = "attachment"

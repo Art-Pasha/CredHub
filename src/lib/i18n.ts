@@ -232,6 +232,11 @@ const API_ERROR_MAP: Record<string, { uk: string; ru: string; en: string }> = {
     ru: "Описание не должно превышать 500 символов",
     en: "Description must not exceed 500 characters",
   },
+  "Слишком много попыток. Повторите позже": {
+    uk: "Забагато спроб. Повторіть пізніше",
+    ru: "Слишком много попыток. Повторите позже",
+    en: "Too many attempts. Please try again later",
+  },
 };
 
 export function translateApiError(

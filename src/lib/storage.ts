@@ -16,11 +16,67 @@ export interface SaveFileResult {
   size: number;
 }
 
+export interface SignedUploadInput {
+  originalName: string;
+  folder?: string;
+}
+
+export interface SignedUploadResult {
+  uploadUrl: string;
+  storageKey: string;
+  token?: string;
+}
+
 export interface StorageProvider {
   save(input: SaveFileInput): Promise<SaveFileResult>;
   read(storageKey: string): Promise<Buffer>;
   delete(storageKey: string): Promise<void>;
   exists(storageKey: string): Promise<boolean>;
+  createSignedUploadUrl?(input: SignedUploadInput): Promise<SignedUploadResult>;
+}
+
+function buildSafeStorageKey(originalName: string, folder?: string): string {
+  const rawExt = path.extname(originalName || "").toLowerCase();
+  const safeExt = /^\.[a-z0-9]{1,10}$/.test(rawExt) ? rawExt : "";
+  const fileName = `${crypto.randomUUID()}${safeExt}`;
+
+  if (!folder) {
+    return fileName;
+  }
+
+  const folderSegments = folder
+    .replace(/\\/g, "/")
+    .split("/")
+    .filter(Boolean);
+
+  if (
+    folderSegments.some(
+      (seg) => seg === "." || seg === ".." || !/^[a-zA-Z0-9_-]+$/.test(seg)
+    )
+  ) {
+    throw new Error("Недопустимое имя папки в хранилище");
+  }
+
+  return folderSegments.length > 0
+    ? `${folderSegments.join("/")}/${fileName}`
+    : fileName;
+}
+
+function assertSafeStorageKey(storageKey: string): string[] {
+  if (!storageKey || storageKey.includes("\0")) {
+    throw new Error("Некорректный ключ хранилища");
+  }
+  const normalizedKey = storageKey.replace(/\\/g, "/");
+  const segments = normalizedKey.split("/");
+  if (
+    normalizedKey.startsWith("/") ||
+    segments.some(
+      (segment) => segment === "" || segment === "." || segment === ".."
+    )
+  ) {
+    throw new Error("Недопустимый ключ хранилища (path traversal)");
+  }
+  return segments;
 }
 
 export class LocalStorageProvider implements StorageProvider {
@@ -31,56 +87,23 @@ export class LocalStorageProvider implements StorageProvider {
   }
 
   private resolveSafePath(storageKey: string): string {
-    if (!storageKey || storageKey.includes("\0")) {
-      throw new Error("Некорректный ключ хранилища");
-    }
-
-    const normalizedKey = storageKey.replace(/\\/g, "/");
-    const segments = normalizedKey.split("/");
-    if (
-      normalizedKey.startsWith("/") ||
-      segments.some((segment) => segment === "" || segment === "." || segment === "..")
-    ) {
-      throw new Error("Недопустимый ключ хранилища (path traversal)");
-    }
-
+    const segments = assertSafeStorageKey(storageKey);
     const resolved = path.resolve(this.baseDir, ...segments);
     const prefix = this.baseDir.endsWith(path.sep)
       ? this.baseDir
       : this.baseDir + path.sep;
 
     if (!resolved.startsWith(prefix)) {
-      throw new Error("Недопустимый ключ хранилища (выход за пределы директории)");
+      throw new Error(
+        "Недопустимый ключ хранилища (выход за пределы директории)"
+      );
     }
 
     return resolved;
   }
 
   async save(input: SaveFileInput): Promise<SaveFileResult> {
-    const rawExt = path.extname(input.originalName || "").toLowerCase();
-    const safeExt = /^\.[a-z0-9]{1,10}$/.test(rawExt) ? rawExt : "";
-    const fileName = `${crypto.randomUUID()}${safeExt}`;
-
-    let storageKey = fileName;
-    if (input.folder) {
-      const folderSegments = input.folder
-        .replace(/\\/g, "/")
-        .split("/")
-        .filter(Boolean);
-
-      if (
-        folderSegments.some(
-          (seg) => seg === "." || seg === ".." || !/^[a-zA-Z0-9_-]+$/.test(seg)
-        )
-      ) {
-        throw new Error("Недопустимое имя папки в хранилище");
-      }
-
-      if (folderSegments.length > 0) {
-        storageKey = `${folderSegments.join("/")}/${fileName}`;
-      }
-    }
-
+    const storageKey = buildSafeStorageKey(input.originalName, input.folder);
     const targetPath = this.resolveSafePath(storageKey);
     await fs.mkdir(path.dirname(targetPath), { recursive: true });
     await fs.writeFile(targetPath, input.buffer);
@@ -121,7 +144,154 @@ export class LocalStorageProvider implements StorageProvider {
   }
 }
 
+export interface SupabaseStorageConfig {
+  url: string;
+  serviceRoleKey: string;
+  bucket: string;
+  fetchImpl?: typeof fetch;
+}
+
+export class SupabaseStorageProvider implements StorageProvider {
+  private readonly baseUrl: string;
+  private readonly serviceRoleKey: string;
+  private readonly bucket: string;
+  private readonly fetchFn: typeof fetch;
+
+  constructor(config: SupabaseStorageConfig) {
+    this.baseUrl = config.url.replace(/\/+$/, "");
+    this.serviceRoleKey = config.serviceRoleKey;
+    this.bucket = config.bucket;
+    this.fetchFn = config.fetchImpl ?? fetch;
+  }
+
+  private authHeaders(extra: Record<string, string> = {}): Record<string, string> {
+    return {
+      Authorization: `Bearer ${this.serviceRoleKey}`,
+      apikey: this.serviceRoleKey,
+      ...extra,
+    };
+  }
+
+  private encodeKey(storageKey: string): string {
+    const segments = assertSafeStorageKey(storageKey);
+    return segments.map((seg) => encodeURIComponent(seg)).join("/");
+  }
+
+  async save(input: SaveFileInput): Promise<SaveFileResult> {
+    const storageKey = buildSafeStorageKey(input.originalName, input.folder);
+    const encodedKey = this.encodeKey(storageKey);
+    const url = `${this.baseUrl}/storage/v1/object/${encodeURIComponent(this.bucket)}/${encodedKey}`;
+
+    const res = await this.fetchFn(url, {
+      method: "POST",
+      headers: this.authHeaders({
+        "Content-Type": input.mimeType || "application/octet-stream",
+        "x-upsert": "true",
+      }),
+      body: new Uint8Array(input.buffer),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Supabase Storage save error: HTTP ${res.status}`);
+    }
+
+    return {
+      storageKey,
+      size: input.buffer.byteLength,
+    };
+  }
+
+  async read(storageKey: string): Promise<Buffer> {
+    const encodedKey = this.encodeKey(storageKey);
+    const url = `${this.baseUrl}/storage/v1/object/${encodeURIComponent(this.bucket)}/${encodedKey}`;
+
+    const res = await this.fetchFn(url, {
+      method: "GET",
+      headers: this.authHeaders(),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Supabase Storage read error: HTTP ${res.status}`);
+    }
+
+    return Buffer.from(await res.arrayBuffer());
+  }
+
+  async delete(storageKey: string): Promise<void> {
+    const normalized = assertSafeStorageKey(storageKey).join("/");
+    const url = `${this.baseUrl}/storage/v1/object/${encodeURIComponent(this.bucket)}`;
+
+    const res = await this.fetchFn(url, {
+      method: "DELETE",
+      headers: this.authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ prefixes: [normalized] }),
+    });
+
+    if (!res.ok && res.status !== 404) {
+      throw new Error(`Supabase Storage delete error: HTTP ${res.status}`);
+    }
+  }
+
+  async exists(storageKey: string): Promise<boolean> {
+    const encodedKey = this.encodeKey(storageKey);
+    const url = `${this.baseUrl}/storage/v1/object/${encodeURIComponent(this.bucket)}/${encodedKey}`;
+
+    const res = await this.fetchFn(url, {
+      method: "HEAD",
+      headers: this.authHeaders(),
+    });
+
+    return res.ok;
+  }
+
+  async createSignedUploadUrl(
+    input: SignedUploadInput
+  ): Promise<SignedUploadResult> {
+    const storageKey = buildSafeStorageKey(input.originalName, input.folder);
+    const encodedKey = this.encodeKey(storageKey);
+    const signEndpoint = `${this.baseUrl}/storage/v1/object/upload/sign/${encodeURIComponent(this.bucket)}/${encodedKey}`;
+
+    const res = await this.fetchFn(signEndpoint, {
+      method: "POST",
+      headers: this.authHeaders({ "Content-Type": "application/json" }),
+    });
+
+    if (!res.ok) {
+      throw new Error(
+        `Supabase Storage signed upload error: HTTP ${res.status}`
+      );
+    }
+
+    const data = (await res.json()) as { url?: string; token?: string };
+    if (!data.url) {
+      throw new Error("Supabase Storage не вернул подписанный URL загрузки");
+    }
+
+    const uploadUrl = data.url.startsWith("http")
+      ? data.url
+      : `${this.baseUrl}/storage/v1${data.url.startsWith("/") ? "" : "/"}${data.url}`;
+
+    return {
+      uploadUrl,
+      storageKey,
+      token: data.token,
+    };
+  }
+}
+
 export function getStorageProvider(): StorageProvider {
+  const supabaseUrl = process.env.SUPABASE_URL?.trim();
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const forcedLocal = process.env.STORAGE_PROVIDER === "local";
+
+  if (!forcedLocal && supabaseUrl && supabaseServiceKey) {
+    return new SupabaseStorageProvider({
+      url: supabaseUrl,
+      serviceRoleKey: supabaseServiceKey,
+      bucket: process.env.SUPABASE_STORAGE_BUCKET?.trim() || "credhub-files",
+    });
+  }
+
   const localDir = process.env.STORAGE_LOCAL_DIR || "./storage";
   return new LocalStorageProvider(localDir);
 }

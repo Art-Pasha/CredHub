@@ -47,12 +47,118 @@ const TEXT_EXTENSIONS = new Set([
 const MAX_TEXT_PREVIEW_BYTES = 200 * 1024;
 const MAX_EXCEL_ROWS_PER_SHEET = 500;
 
+const ALLOWED_HTML_TAGS = new Set([
+  "p",
+  "br",
+  "strong",
+  "b",
+  "em",
+  "i",
+  "u",
+  "s",
+  "sub",
+  "sup",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "ul",
+  "ol",
+  "li",
+  "table",
+  "thead",
+  "tbody",
+  "tfoot",
+  "tr",
+  "th",
+  "td",
+  "blockquote",
+  "pre",
+  "code",
+  "span",
+  "div",
+  "a",
+  "img",
+  "hr",
+]);
+
+function isSafeHref(url: string): boolean {
+  const cleaned = url.trim().toLowerCase();
+  return (
+    cleaned.startsWith("https://") ||
+    cleaned.startsWith("http://") ||
+    cleaned.startsWith("mailto:") ||
+    cleaned.startsWith("#")
+  );
+}
+
+function isSafeImgSrc(url: string): boolean {
+  const cleaned = url.trim().toLowerCase();
+  return (
+    cleaned.startsWith("data:image/png;base64,") ||
+    cleaned.startsWith("data:image/jpeg;base64,") ||
+    cleaned.startsWith("data:image/webp;base64,") ||
+    cleaned.startsWith("data:image/gif;base64,")
+  );
+}
+
 export function sanitizePreviewHtml(rawHtml: string): string {
-  return rawHtml
-    .replace(/<(script|style|iframe|object|embed)[^>]*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<(script|iframe|object|embed)[^>]*\/?>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1="#"');
+  // 1. Полностью удаляем опасные блочные теги вместе с их содержимым
+  const withoutDangerousBlocks = rawHtml.replace(
+    /<(script|style|iframe|object|embed|svg|math|form|textarea)[^>]*>[\s\S]*?<\/\1>/gi,
+    ""
+  );
+
+  // 2. Белый список тегов и безопасных атрибутов
+  return withoutDangerousBlocks.replace(
+    /<(\/?)([a-zA-Z0-9-]+)([^>]*)>/g,
+    (_match, closingSlash: string, rawTag: string, rawAttrs: string) => {
+      const tag = rawTag.toLowerCase();
+      if (!ALLOWED_HTML_TAGS.has(tag)) {
+        return "";
+      }
+      if (closingSlash) {
+        return `</${tag}>`;
+      }
+
+      if (tag === "a") {
+        const hrefMatch = rawAttrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+        const href = hrefMatch ? hrefMatch[1] ?? hrefMatch[2] ?? "" : "";
+        if (href && isSafeHref(href)) {
+          return `<a href="${href.replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">`;
+        }
+        return "<a>";
+      }
+
+      if (tag === "img") {
+        const srcMatch = rawAttrs.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+        const altMatch = rawAttrs.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+        const src = srcMatch ? srcMatch[1] ?? srcMatch[2] ?? "" : "";
+        const alt = altMatch ? (altMatch[1] ?? altMatch[2] ?? "").replace(/"/g, "&quot;") : "";
+        if (src && isSafeImgSrc(src)) {
+          return `<img src="${src}" alt="${alt}" />`;
+        }
+        return "";
+      }
+
+      if (tag === "td" || tag === "th") {
+        const attrs: string[] = [];
+        const colspanMatch = rawAttrs.match(/\bcolspan\s*=\s*"?(\d+)"?/i);
+        const rowspanMatch = rawAttrs.match(/\browspan\s*=\s*"?(\d+)"?/i);
+        if (colspanMatch) attrs.push(`colspan="${colspanMatch[1]}"`);
+        if (rowspanMatch) attrs.push(`rowspan="${rowspanMatch[1]}"`);
+        return attrs.length > 0 ? `<${tag} ${attrs.join(" ")}>` : `<${tag}>`;
+      }
+
+      if (tag === "br" || tag === "hr") {
+        return `<${tag} />`;
+      }
+
+      return `<${tag}>`;
+    }
+  );
 }
 
 export function detectPreviewStrategy(

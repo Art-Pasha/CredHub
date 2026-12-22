@@ -7,10 +7,36 @@ export interface SessionPayload {
   userId: string;
 }
 
+const DEV_FALLBACK_SECRET =
+  "credhub-dev-fallback-secret-please-set-env-variable";
+const MIN_PRODUCTION_SECRET_LENGTH = 32;
+
+export function validateSessionSecret(
+  secret: string | undefined,
+  nodeEnv: string | undefined = process.env.NODE_ENV
+): string {
+  const trimmed = (secret || "").trim();
+  if (nodeEnv === "production") {
+    if (
+      trimmed.length < MIN_PRODUCTION_SECRET_LENGTH ||
+      trimmed === DEV_FALLBACK_SECRET ||
+      trimmed.toLowerCase().includes("replace-with-") ||
+      trimmed.toLowerCase().includes("change-in-production")
+    ) {
+      throw new Error(
+        "SESSION_SECRET должен быть задан в production (минимум 32 случайных символа)"
+      );
+    }
+    return trimmed;
+  }
+  return trimmed || DEV_FALLBACK_SECRET;
+}
+
 function getSecretKey(): Uint8Array {
-  const secret =
-    process.env.SESSION_SECRET ||
-    "credhub-dev-fallback-secret-please-set-env-variable";
+  const secret = validateSessionSecret(
+    process.env.SESSION_SECRET,
+    process.env.NODE_ENV
+  );
   return new TextEncoder().encode(secret);
 }
 

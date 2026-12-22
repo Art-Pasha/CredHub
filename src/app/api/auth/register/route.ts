@@ -13,8 +13,21 @@ import {
   createSessionToken,
   getSessionCookieOptions,
 } from "@/lib/session";
+import { authRateLimiter, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
+  if (process.env.VITEST !== "true") {
+    const limit = authRateLimiter.check(`register:${getClientIp(request)}`);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Слишком много попыток. Повторите позже" },
+        {
+          status: 429,
+          headers: { "Retry-After": String(limit.retryAfterSeconds) },
+        }
+      );
+    }
+  }
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;

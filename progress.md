@@ -1,9 +1,9 @@
 # PROGRESS.md — Журнал прогресса
 
 ## Текущий статус
-- **Этап:** Этап 2 полностью завершён (`T10`–`T16`).
-- **Последняя завершённая задача:** `T16` — Временные публичные ссылки «Поділитися» (`ShareLink`, `/api/files/[id]/share`, `/api/share/[token]`, публичная страница `/share/[token]`) и автоматическое сжатие изображений (> 5 МБ) в браузере перед загрузкой.
-- **Следующая задача:** Все запланированные задачи `T1`–`T16` полностью выполнены; 48/48 автотестов зелёные.
+- **Этап:** Подготовка к деплою на Vercel + Supabase и усиление безопасности завершены (`T17`).
+- **Последняя завершённая задача:** `T17` — `SupabaseStorageProvider`, прямая загрузка по Signed Upload URL до 5 МБ (`/api/files/upload-url`, `/api/files/confirm-upload`), PostgreSQL-схема `prisma/schema.postgresql.prisma`, `prisma/supabase-rls.sql`, `vercel.json` и 5 улучшений безопасности.
+- **Следующая задача:** Пользователь может создать проект Supabase, добавить переменные окружения в Vercel и выполнить деплой по инструкции из `README.md`.
 
 ## Что сделано
 - [x] Согласованы функциональные требования, ограничения и критерии готовности.
@@ -27,9 +27,10 @@
 - [x] `T14` — По TDD добавлено поле `deletedAt` (миграция `add_file_soft_delete_trash`), мягкое удаление в корзину (`?soft=1`), восстановление (`/api/files/[id]/restore`), очистка корзины (`/api/files/trash`), счётчик `trashCount` и раздел «Кошик» в дашборде (UA/RU/EN).
 - [x] `T15` — По TDD реализован UTF-8 сборщик ZIP-архивов (`src/lib/zip.ts`), серверные эндпоинты `/api/files/batch` и `/api/files/batch-zip` (с проверкой владельца и изоляцией), чекбоксы и панель массовых действий (скачивание ZIP / перенос в корзину) в дашборде.
 - [x] `T16` — По TDD добавлена модель `ShareLink` (миграция `add_share_links`), API создания/отзыва временных ссылок (`/api/files/[id]/share`), публичный предпросмотр и скачивание (`/api/share/[token]`, `/share/[token]`), `ShareFileModal` и автоматическое клиентское сжатие изображений (> 5 МБ) перед загрузкой.
+- [x] `T17` — По TDD реализованы подготовка к Vercel + Supabase (`SupabaseStorageProvider`, прямая загрузка Signed Upload URL до 5 МБ, `prisma/schema.postgresql.prisma` с `DIRECT_URL`, `prisma/supabase-rls.sql`, `vercel.json`, `vercel-build`) и аудит-фиксы безопасности (строгий `SESSION_SECRET` в production, запрет inline SVG/HTML + `CSP: sandbox`, allowlist HTML-санитизация `.docx`, rate limiting `/api/auth/login` и `/api/auth/register`, HTTP security-заголовки в `next.config.mjs`).
 
 ## Что дальше
-- Все задачи Этапов 1 и 2 (`T1`–`T16`) завершены. Проект готов к локальному запуску и тестированию в браузере.
+- Все задачи `T1`–`T17` завершены. Для деплоя на Vercel + Supabase достаточно настроить приватный бакет `credhub-files`, задать переменные окружения в Vercel и выполнить `prisma/supabase-rls.sql` в Supabase SQL Editor.
 
 ## Принятые решения
 - **2026-12-22:** Выбран стек Next.js (App Router, TypeScript) + Tailwind CSS + Prisma (SQLite локально) + Vitest — оптимально для локального старта и последующего переноса на Vercel.

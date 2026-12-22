@@ -84,6 +84,11 @@
 - **Зависимости:** `T10`.
 - **Как проверяется:** TDD-тесты создания, срока жизни, отзыва и публичного доступа по токену + `npm test` и `npm run build`.
 
+### T17. Подготовка к Vercel + Supabase и усиление безопасности
+- **Что делаем:** добавляем `SupabaseStorageProvider` (с прямой загрузкой до 5 МБ через Signed Upload URL `/api/files/upload-url` и `/api/files/confirm-upload`), PostgreSQL-схему `prisma/schema.postgresql.prisma` с `DIRECT_URL`, SQL-скрипт включения RLS `prisma/supabase-rls.sql`, `vercel.json` и 5 улучшений безопасности (строгий `SESSION_SECRET` в prod, защита от SVG/HTML inline XSS, allowlist HTML-санитизация `.docx`, rate limiting на login/register, security-заголовки в `next.config.mjs`).
+- **Зависимости:** `T16`.
+- **Как проверяется:** TDD-тесты безопасности и `SupabaseStorageProvider` + полный прогон `npm test` и `npm run build`.
+
 ## 2. Независимые задачи (можно выполнять параллельно)
 
 После завершения общих базовых шагов следующие группы задач **не зависят друг от друга** и могут выполняться в любом порядке или параллельно:
