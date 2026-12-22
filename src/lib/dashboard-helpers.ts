@@ -15,9 +15,15 @@ export function validateUploadFile(file: {
   return null;
 }
 
+export interface FilesApiQueryOptions {
+  favoritesOnly?: boolean;
+  tag?: string | null;
+}
+
 export function buildFilesApiUrl(
   category: CategoryFilter,
-  searchQuery: string
+  searchQuery: string,
+  options?: FilesApiQueryOptions
 ): string {
   const params = new URLSearchParams();
   if (category !== "ALL") {
@@ -26,6 +32,13 @@ export function buildFilesApiUrl(
   const trimmed = searchQuery.trim();
   if (trimmed.length > 0) {
     params.set("q", trimmed);
+  }
+  if (options?.favoritesOnly) {
+    params.set("favorites", "1");
+  }
+  const trimmedTag = options?.tag?.trim() ?? "";
+  if (trimmedTag.length > 0) {
+    params.set("tag", trimmedTag);
   }
   const query = params.toString();
   return query ? `/api/files?${query}` : "/api/files";

@@ -209,6 +209,16 @@ const API_ERROR_MAP: Record<string, { uk: string; ru: string; en: string }> = {
     ru: "Нет прав на удаление этого файла",
     en: "You do not have permission to delete this file",
   },
+  "Название файла должно содержать от 1 до 200 символов": {
+    uk: "Назва файлу повинна містити від 1 до 200 символів",
+    ru: "Название файла должно содержать от 1 до 200 символов",
+    en: "File name must be between 1 and 200 characters",
+  },
+  "Описание не должно превышать 500 символов": {
+    uk: "Нотатка не повинна перевищувати 500 символів",
+    ru: "Описание не должно превышать 500 символов",
+    en: "Description must not exceed 500 characters",
+  },
 };
 
 export function translateApiError(
@@ -355,6 +365,29 @@ export interface Translations {
     hasAccount: string;
     goToLogin: string;
     networkError: string;
+  };
+  metadata: {
+    favoritesFilter: string;
+    tagsHeading: string;
+    allTagsClear: string;
+    pinAria: string;
+    unpinAria: string;
+    editButtonTitle: string;
+    editButtonAriaPrefix: string;
+    modalTitle: string;
+    nameLabel: string;
+    descriptionLabel: string;
+    descriptionPlaceholder: string;
+    tagsLabel: string;
+    tagsPlaceholder: string;
+    tagsHint: string;
+    favoriteCheckbox: string;
+    cancel: string;
+    save: string;
+    saving: string;
+    saveErrorFallback: string;
+    saveNetworkError: string;
+    activeTagPrefix: string;
   };
 }
 
@@ -518,6 +551,29 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       goToLogin: "Увійти",
       networkError: "Помилка з'єднання із сервером. Спробуйте ще раз.",
     },
+    metadata: {
+      favoritesFilter: "Обране",
+      tagsHeading: "Теги",
+      allTagsClear: "Скинути тег",
+      pinAria: "Додати в обране",
+      unpinAria: "Прибрати з обраного",
+      editButtonTitle: "Редагувати",
+      editButtonAriaPrefix: "Редагувати метадані файлу",
+      modalTitle: "Редагування документа",
+      nameLabel: "Назва документа",
+      descriptionLabel: "Нотатка / опис",
+      descriptionPlaceholder: "Наприклад: диплом з відзнакою або номер сертифіката",
+      tagsLabel: "Теги (через кому)",
+      tagsPlaceholder: "ВНЗ, Курси, Робота, 2026",
+      tagsHint: "До 10 тегів. Розділяйте комами.",
+      favoriteCheckbox: "Закріпити в обраному (завжди зверху списку)",
+      cancel: "Скасувати",
+      save: "Зберегти",
+      saving: "Збереження...",
+      saveErrorFallback: "Не вдалося зберегти зміни документа.",
+      saveNetworkError: "Помилка з'єднання під час збереження.",
+      activeTagPrefix: "Тег",
+    },
   },
   ru: {
     appDescription:
@@ -678,6 +734,29 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       goToLogin: "Войти",
       networkError: "Ошибка соединения с сервером. Попробуйте снова.",
     },
+    metadata: {
+      favoritesFilter: "Избранное",
+      tagsHeading: "Теги",
+      allTagsClear: "Сбросить тег",
+      pinAria: "Добавить в избранное",
+      unpinAria: "Убрать из избранного",
+      editButtonTitle: "Редактировать",
+      editButtonAriaPrefix: "Редактировать метаданные файла",
+      modalTitle: "Редактирование документа",
+      nameLabel: "Название документа",
+      descriptionLabel: "Заметка / описание",
+      descriptionPlaceholder: "Например: диплом с отличием или номер сертификата",
+      tagsLabel: "Теги (через запятую)",
+      tagsPlaceholder: "ВУЗ, Курсы, Работа, 2026",
+      tagsHint: "До 10 тегов. Разделяйте запятыми.",
+      favoriteCheckbox: "Закрепить в избранном (всегда сверху списка)",
+      cancel: "Отмена",
+      save: "Сохранить",
+      saving: "Сохранение...",
+      saveErrorFallback: "Не удалось сохранить изменения документа.",
+      saveNetworkError: "Ошибка соединения при сохранении.",
+      activeTagPrefix: "Тег",
+    },
   },
   en: {
     appDescription:
@@ -837,6 +916,29 @@ const TRANSLATIONS: Record<Locale, Translations> = {
       hasAccount: "Already have an account?",
       goToLogin: "Sign in",
       networkError: "Connection error with the server. Please try again.",
+    },
+    metadata: {
+      favoritesFilter: "Favorites",
+      tagsHeading: "Tags",
+      allTagsClear: "Clear tag",
+      pinAria: "Add to favorites",
+      unpinAria: "Remove from favorites",
+      editButtonTitle: "Edit",
+      editButtonAriaPrefix: "Edit metadata for",
+      modalTitle: "Edit Document",
+      nameLabel: "Document name",
+      descriptionLabel: "Note / description",
+      descriptionPlaceholder: "E.g. graduated with honors or certificate ID",
+      tagsLabel: "Tags (comma-separated)",
+      tagsPlaceholder: "University, Courses, Work, 2026",
+      tagsHint: "Up to 10 tags, separated by commas.",
+      favoriteCheckbox: "Pin to favorites (always at the top)",
+      cancel: "Cancel",
+      save: "Save",
+      saving: "Saving...",
+      saveErrorFallback: "Failed to save document changes.",
+      saveNetworkError: "Connection error while saving.",
+      activeTagPrefix: "Tag",
     },
   },
 };

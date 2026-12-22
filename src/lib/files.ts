@@ -8,7 +8,44 @@ export interface PublicFile {
   category: FileCategory;
   mimeType: string;
   size: number;
+  description: string | null;
+  tags: string[];
+  isFavorite: boolean;
   createdAt: string;
+}
+
+const MAX_TAGS = 10;
+const MAX_TAG_LENGTH = 30;
+
+export function parseTags(
+  raw: string | string[] | null | undefined
+): string[] {
+  if (!raw) return [];
+  const items = Array.isArray(raw) ? raw : raw.split(",");
+  const result: string[] = [];
+  const seen = new Set<string>();
+
+  for (const item of items) {
+    if (typeof item !== "string") continue;
+    const cleaned = item
+      .trim()
+      .replace(/^#+/, "")
+      .replace(/\s+/g, " ")
+      .slice(0, MAX_TAG_LENGTH)
+      .trim();
+    if (!cleaned) continue;
+    const lower = cleaned.toLowerCase();
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    result.push(cleaned);
+    if (result.length >= MAX_TAGS) break;
+  }
+
+  return result;
+}
+
+export function serializeTags(tags: string[]): string {
+  return parseTags(tags).join(",");
 }
 
 export type CategoryCounts = Record<CategoryFilter, number>;
@@ -97,6 +134,9 @@ export function toPublicFile(record: FileRecord): PublicFile {
     category: normalizeCategoryFilter(record.category) as FileCategory,
     mimeType: record.mimeType,
     size: record.size,
+    description: record.description ?? null,
+    tags: parseTags(record.tags),
+    isFavorite: Boolean(record.isFavorite),
     createdAt: record.createdAt.toISOString(),
   };
 }

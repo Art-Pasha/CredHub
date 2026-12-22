@@ -7,6 +7,7 @@ import {
   detectFileCategory,
   inferMimeType,
   normalizeCategoryFilter,
+  parseTags,
   toPublicFile,
 } from "@/lib/files";
 
@@ -22,11 +23,14 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const category = normalizeCategoryFilter(url.searchParams.get("category"));
   const searchQuery = (url.searchParams.get("q") || "").trim().toLowerCase();
+  const favoritesOnly = url.searchParams.get("favorites") === "1";
+  const tagFilter = (url.searchParams.get("tag") || "").trim().toLowerCase();
 
   const where: {
     userId: string;
     category?: string;
     nameLower?: { contains: string };
+    isFavorite?: boolean;
   } = {
     userId: user.id,
   };
@@ -39,15 +43,18 @@ export async function GET(request: Request) {
     where.nameLower = { contains: searchQuery };
   }
 
-  const [records, grouped] = await Promise.all([
+  if (favoritesOnly) {
+    where.isFavorite = true;
+  }
+
+  const [records, allUserMeta] = await Promise.all([
     prisma.fileRecord.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ isFavorite: "desc" }, { createdAt: "desc" }],
     }),
-    prisma.fileRecord.groupBy({
-      by: ["category"],
+    prisma.fileRecord.findMany({
       where: { userId: user.id },
-      _count: { _all: true },
+      select: { category: true, isFavorite: true, tags: true },
     }),
   ]);
 
@@ -58,19 +65,43 @@ export async function GET(request: Request) {
     EXCEL: 0,
     OTHER: 0,
   };
+  let favoritesCount = 0;
+  const tagMap = new Map<string, string>();
 
-  for (const row of grouped) {
+  for (const row of allUserMeta) {
     const key = normalizeCategoryFilter(row.category);
     if (key !== "ALL") {
-      counts[key] = row._count._all;
-      counts.ALL += row._count._all;
+      counts[key] += 1;
+      counts.ALL += 1;
     }
+    if (row.isFavorite) {
+      favoritesCount += 1;
+    }
+    for (const tag of parseTags(row.tags)) {
+      const lower = tag.toLowerCase();
+      if (!tagMap.has(lower)) {
+        tagMap.set(lower, tag);
+      }
+    }
+  }
+
+  const availableTags = Array.from(tagMap.values()).sort((a, b) =>
+    a.localeCompare(b, "uk")
+  );
+
+  let publicFiles = records.map(toPublicFile);
+  if (tagFilter.length > 0) {
+    publicFiles = publicFiles.filter((file) =>
+      file.tags.some((tag) => tag.toLowerCase() === tagFilter)
+    );
   }
 
   return NextResponse.json(
     {
-      files: records.map(toPublicFile),
+      files: publicFiles,
       counts,
+      favoritesCount,
+      availableTags,
     },
     { status: 200 }
   );

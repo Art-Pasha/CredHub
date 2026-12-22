@@ -12,7 +12,10 @@ import {
   FileType,
   Files,
   Loader2,
+  Pencil,
   Search,
+  Star,
+  Tag,
   Trash2,
   X,
 } from "lucide-react";
@@ -20,6 +23,7 @@ import { DashboardShell, ShellUserInfo } from "@/components/DashboardShell";
 import { FileUploadZone } from "@/components/FileUploadZone";
 import { FilePreviewModal } from "@/components/FilePreviewModal";
 import { DeleteConfirmModal } from "@/components/DeleteConfirmModal";
+import { EditFileModal } from "@/components/EditFileModal";
 import { useI18n } from "@/components/I18nProvider";
 import { CategoryFilter, FileCategory } from "@/lib/categories";
 import type { CategoryCounts, PublicFile } from "@/lib/files";
@@ -59,15 +63,20 @@ export default function HomePage() {
   const { locale, t } = useI18n();
   const [user, setUser] = useState<ShellUserInfo | null>(null);
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("ALL");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [activeTag, setActiveTag] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
   const [files, setFiles] = useState<PublicFile[]>([]);
   const [counts, setCounts] = useState<CategoryCounts>(INITIAL_COUNTS);
+  const [favoritesCount, setFavoritesCount] = useState(0);
+  const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [loadingFiles, setLoadingFiles] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [previewFile, setPreviewFile] = useState<PublicFile | null>(null);
+  const [editingFile, setEditingFile] = useState<PublicFile | null>(null);
   const [fileToDelete, setFileToDelete] = useState<PublicFile | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -109,12 +118,15 @@ export default function HomePage() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  // Завантаження списку файлів із фільтрацією та пошуком
+  // Завантаження списку файлів із фільтрацією, обраним, тегом та пошуком
   const fetchFiles = useCallback(async () => {
     setLoadingFiles(true);
     setLoadError(null);
     try {
-      const url = buildFilesApiUrl(activeCategory, debouncedSearch);
+      const url = buildFilesApiUrl(activeCategory, debouncedSearch, {
+        favoritesOnly,
+        tag: activeTag,
+      });
       const res = await fetch(url, { cache: "no-store" });
       if (res.status === 401) {
         router.replace("/login");
@@ -131,6 +143,12 @@ export default function HomePage() {
       if (data.counts) {
         setCounts(data.counts as CategoryCounts);
       }
+      if (typeof data.favoritesCount === "number") {
+        setFavoritesCount(data.favoritesCount);
+      }
+      if (Array.isArray(data.availableTags)) {
+        setAvailableTags(data.availableTags as string[]);
+      }
     } catch {
       setLoadError(t.dashboard.loadNetworkError);
     } finally {
@@ -138,7 +156,9 @@ export default function HomePage() {
     }
   }, [
     activeCategory,
+    activeTag,
     debouncedSearch,
+    favoritesOnly,
     locale,
     router,
     t.dashboard.loadErrorFallback,
@@ -153,6 +173,21 @@ export default function HomePage() {
     await fetch("/api/auth/logout", { method: "POST" });
     router.replace("/login");
     router.refresh();
+  };
+
+  const handleToggleFavorite = async (file: PublicFile) => {
+    try {
+      const res = await fetch(`/api/files/${file.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ isFavorite: !file.isFavorite }),
+      });
+      if (res.ok) {
+        await fetchFiles();
+      }
+    } catch {
+      setLoadError(t.metadata.saveNetworkError);
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -188,6 +223,89 @@ export default function HomePage() {
 
   const currentCategoryInfo = t.categories[activeCategory] ?? t.categories.ALL;
 
+  const sidebarExtra = (
+    <div className="space-y-5 border-t border-slate-200 pt-4 dark:border-slate-800">
+      {/* Фільтр «Обране» */}
+      <button
+        type="button"
+        onClick={() => setFavoritesOnly((prev) => !prev)}
+        aria-pressed={favoritesOnly}
+        className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+          favoritesOnly
+            ? "bg-amber-500 text-white shadow-sm"
+            : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/80"
+        }`}
+      >
+        <span className="flex items-center gap-3 truncate">
+          <Star
+            className={`h-4 w-4 shrink-0 ${
+              favoritesOnly
+                ? "fill-white text-white"
+                : "text-amber-500 dark:text-amber-400"
+            }`}
+            aria-hidden="true"
+          />
+          <span className="truncate">{t.metadata.favoritesFilter}</span>
+        </span>
+        <span
+          className={`ml-2 inline-flex min-w-[1.5rem] items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+            favoritesOnly
+              ? "bg-white/20 text-white"
+              : "bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+          }`}
+        >
+          {favoritesCount}
+        </span>
+      </button>
+
+      {/* Хмара тегів */}
+      {availableTags.length > 0 && (
+        <div>
+          <div className="mb-2 flex items-center justify-between px-3">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {t.metadata.tagsHeading}
+            </span>
+            {activeTag && (
+              <button
+                type="button"
+                onClick={() => setActiveTag(null)}
+                className="text-[11px] font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+              >
+                {t.metadata.allTagsClear}
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5 px-2">
+            {availableTags.map((tag) => {
+              const isSelected =
+                activeTag?.toLowerCase() === tag.toLowerCase();
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() =>
+                    setActiveTag((prev) =>
+                      prev?.toLowerCase() === tag.toLowerCase() ? null : tag
+                    )
+                  }
+                  aria-pressed={isSelected}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                    isSelected
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  <Tag className="h-3 w-3" aria-hidden="true" />
+                  <span>{tag}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <DashboardShell
       activeCategory={activeCategory}
@@ -195,15 +313,42 @@ export default function HomePage() {
       user={user}
       onLogout={handleLogout}
       categoryCounts={counts}
+      sidebarExtra={sidebarExtra}
     >
       <div className="space-y-6">
         {/* Заголовок розділу та пошук */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-              {t.dashboard.activeFilterPrefix}: {currentCategoryInfo.label} (
-              {counts[activeCategory] ?? 0})
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                {t.dashboard.activeFilterPrefix}: {currentCategoryInfo.label} (
+                {counts[activeCategory] ?? 0})
+              </span>
+              {favoritesOnly && (
+                <button
+                  type="button"
+                  onClick={() => setFavoritesOnly(false)}
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300"
+                >
+                  <Star className="h-3 w-3 fill-current" />
+                  <span>{t.metadata.favoritesFilter}</span>
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              {activeTag && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTag(null)}
+                  className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <span>
+                    {t.metadata.activeTagPrefix}: #{activeTag}
+                  </span>
+                  <X className="h-3 w-3" />
+                </button>
+              )}
             </div>
+
             <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
               {t.dashboard.title}
             </h1>
@@ -285,37 +430,92 @@ export default function HomePage() {
                 return (
                   <article
                     key={file.id}
-                    className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition-colors hover:border-indigo-300 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+                    className={`flex flex-col justify-between gap-4 rounded-2xl border bg-white p-4 shadow-xs transition-colors hover:border-indigo-300 sm:flex-row sm:items-center dark:bg-slate-900 dark:hover:border-indigo-700 ${
+                      file.isFavorite
+                        ? "border-amber-300/80 dark:border-amber-700/70"
+                        : "border-slate-200 dark:border-slate-800"
+                    }`}
                   >
-                    <button
-                      type="button"
-                      onClick={() => setPreviewFile(file)}
-                      className="flex min-w-0 flex-1 items-start gap-3.5 text-left focus:outline-none sm:items-center"
-                    >
-                      <span
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${meta.iconBgClass}`}
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleFavorite(file)}
+                        aria-label={
+                          file.isFavorite
+                            ? t.metadata.unpinAria
+                            : t.metadata.pinAria
+                        }
+                        title={
+                          file.isFavorite
+                            ? t.metadata.unpinAria
+                            : t.metadata.pinAria
+                        }
+                        className="mt-1 rounded-lg p-1 text-slate-400 transition-colors hover:bg-amber-50 hover:text-amber-500 dark:hover:bg-amber-950/40"
                       >
-                        <Icon className="h-5 w-5" aria-hidden="true" />
-                      </span>
+                        <Star
+                          className={`h-4 w-4 ${
+                            file.isFavorite
+                              ? "fill-amber-400 text-amber-400"
+                              : ""
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="truncate text-sm font-semibold text-slate-900 hover:text-indigo-600 sm:text-base dark:text-white dark:hover:text-indigo-400">
-                            {file.originalName}
-                          </h3>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewFile(file)}
+                          className="flex w-full items-start gap-3 text-left focus:outline-none sm:items-center"
+                        >
                           <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${meta.badgeClass}`}
+                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${meta.iconBgClass}`}
                           >
-                            {localizedCategoryLabel}
+                            <Icon className="h-5 w-5" aria-hidden="true" />
                           </span>
-                        </div>
-                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                          {formatFileSizeLocalized(file.size, locale)} ·{" "}
-                          {t.dashboard.uploadedPrefix}{" "}
-                          {formatDateLocalized(file.createdAt, locale)}
-                        </p>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="truncate text-sm font-semibold text-slate-900 hover:text-indigo-600 sm:text-base dark:text-white dark:hover:text-indigo-400">
+                                {file.originalName}
+                              </h3>
+                              <span
+                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${meta.badgeClass}`}
+                              >
+                                {localizedCategoryLabel}
+                              </span>
+                            </div>
+
+                            {file.description && (
+                              <p className="mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-300">
+                                {file.description}
+                              </p>
+                            )}
+
+                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                              {formatFileSizeLocalized(file.size, locale)} ·{" "}
+                              {t.dashboard.uploadedPrefix}{" "}
+                              {formatDateLocalized(file.createdAt, locale)}
+                            </p>
+                          </div>
+                        </button>
+
+                        {file.tags.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5 pl-14">
+                            {file.tags.map((tag) => (
+                              <button
+                                key={tag}
+                                type="button"
+                                onClick={() => setActiveTag(tag)}
+                                className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-indigo-100 hover:text-indigo-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-950/70 dark:hover:text-indigo-300"
+                              >
+                                #{tag}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    </button>
+                    </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-100 pt-3 sm:border-t-0 sm:pt-0 dark:border-slate-800">
                       <button
@@ -335,6 +535,16 @@ export default function HomePage() {
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t.dashboard.downloadButton}</span>
                       </a>
+
+                      <button
+                        type="button"
+                        onClick={() => setEditingFile(file)}
+                        aria-label={`${t.metadata.editButtonAriaPrefix} ${file.originalName}`}
+                        title={t.metadata.editButtonTitle}
+                        className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-500 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:border-indigo-900/60 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                      </button>
 
                       <button
                         type="button"
@@ -358,6 +568,13 @@ export default function HomePage() {
       <FilePreviewModal
         file={previewFile}
         onClose={() => setPreviewFile(null)}
+      />
+
+      {/* Модальне вікно редагування метаданих */}
+      <EditFileModal
+        file={editingFile}
+        onClose={() => setEditingFile(null)}
+        onSaved={() => void fetchFiles()}
       />
 
       {/* Підтвердження видалення */}
